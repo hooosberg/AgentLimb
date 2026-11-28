@@ -5,7 +5,7 @@
 
 [English](./README.md) · **简体中文**
 
-**官网 / 产品页（落地页）→ https://hooosberg.com/apps/agentlimb/** · [下载最新版](https://github.com/hooosberg/AgentLimb/releases/latest) · [旧版官网](https://agentlimb.com/)
+**独立官网 → https://agentlimb.com/** · [下载最新版](https://github.com/hooosberg/AgentLimb/releases/latest) · [博客详情与中文教程](https://hooosberg.com/apps/agentlimb/)
 
 当前源码版本：**0.8.2 / l22**（变更记录见 [CHANGELOG.md](./CHANGELOG.md)）。
 
@@ -192,9 +192,9 @@ tests/                         Node 原生 test runner，含端到端协议测�
 
 | | |
 |---|---|
-| 官网 / 产品页（落地页） | https://hooosberg.com/apps/agentlimb/ |
+| 独立官网 | https://agentlimb.com/ |
 | GitHub | https://github.com/hooosberg/AgentLimb |
-| 旧版官网（0.2 时代，含教程 / 工具目录 / 新闻） | https://agentlimb.com/ |
+| 博客详情与中文教程（湖森堡） | https://hooosberg.com/apps/agentlimb/ |
 
 **觉得 AgentLimb 好用，就请去 GitHub 点个 ⭐ Star**——这是对独立开发最大的鼓励，
 也决定这个项目会不会继续更新：https://github.com/hooosberg/AgentLimb

@@ -5,7 +5,7 @@
 
 **English** · [简体中文](./README.zh-CN.md)
 
-**Landing page → https://hooosberg.com/apps/agentlimb/** · [Download latest](https://github.com/hooosberg/AgentLimb/releases/latest) · [Legacy site](https://agentlimb.com/)
+**Official Website → https://agentlimb.com/** · [Download latest](https://github.com/hooosberg/AgentLimb/releases/latest) · [Blog & Tutorials](https://hooosberg.com/apps/agentlimb/)
 
 Current source version: **0.8.2 / l22** (see [CHANGELOG.md](./CHANGELOG.md)).
 
@@ -188,8 +188,8 @@ tests/                         Node's native test runner, including end-to-end p
 
 | | |
 |---|---|
-| Landing page | https://hooosberg.com/apps/agentlimb/ |
+| Official Website | https://agentlimb.com/ |
 | GitHub | https://github.com/hooosberg/AgentLimb |
-| Legacy site (0.2 era: tutorials, tool directory, news) | https://agentlimb.com/ |
+| Blog & Tutorials (Hooosberg) | https://hooosberg.com/en/apps/agentlimb/ |
 
 **If AgentLimb is useful to you, please ⭐ star it on GitHub** — it is the biggest encouragement for an independent developer, and it decides whether this project keeps shipping: https://github.com/hooosberg/AgentLimb
