@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title data-en="AgentLimb — Local MCP Browser Bridge for AI Agents (v0.8.2)" data-zh="AgentLimb — 面向 AI 智能体的本地 MCP 浏览器控制扩展 (v0.8.2)">AgentLimb — Local MCP Browser Bridge for AI Agents (v0.8.2)</title>
+  <meta name="description" content="Give any MCP-compatible AI agent real Chrome control over local loopback. One-prompt setup, multi-profile routing, native HTTP Tool RPC, and 100% local privacy." />
+  <link rel="canonical" href="https://agentlimb.com/" />
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
+  <link rel="icon" href="/icons/icon128.png" type="image/png" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="AgentLimb — Local MCP Browser Bridge for AI Agents" />
+  <meta property="og:description" content="Connect Claude Code, Codex, Cursor, Windsurf, Trae, or WorkBuddy to your real browser over local MCP. Multi-profile routing and HTTP RPC. 100% local." />
+  <meta property="og:url" content="https://agentlimb.com/" />
+  <meta property="og:site_name" content="AgentLimb" />
+  <link rel="stylesheet" href="/styles.css" />
+  <script src="/app.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="/" class="brand" aria-label="AgentLimb">
+        <img src="/icons/icon128.png" alt="AgentLimb icon" width="28" height="28" class="brand-icon" />
+        <span class="brand-name">AgentLimb</span>
+        <span class="brand-ver">v0.8.2</span>
+      </a>
+
+      <nav class="nav" aria-label="Primary navigation">
+        <a href="#features" class="nav-link" data-en="Capabilities" data-zh="核心能力">Capabilities</a>
+        <a href="#setup" class="nav-link" data-en="Setup" data-zh="安装指南">Setup</a>
+        <a href="#licensing" class="nav-link" data-en="Licensing & Courses" data-zh="商业授权与课程">Licensing & Courses</a>
+        <a href="https://hooosberg.com/en/apps/agentlimb/" data-href-en="https://hooosberg.com/en/apps/agentlimb/" data-href-zh="https://hooosberg.com/apps/agentlimb/" class="nav-link" target="_blank" rel="noopener" data-en="Docs" data-zh="中文详情与教程">Docs</a>
+      </nav>
+
+      <div class="actions">
+        <button type="button" class="pill-btn" id="al-lang-toggle" aria-label="切换为中文">中文</button>
+        <button type="button" class="icon-btn" id="al-theme-toggle" aria-label="Toggle theme" title="Toggle theme">
+          <span class="icon-sun" aria-hidden="true">☀</span>
+          <span class="icon-moon" aria-hidden="true">☾</span>
+        </button>
+        <a href="https://chromewebstore.google.com/detail/agentlimb/hldldfepjhljhbcneojddjkkodkjglof" class="cta-btn" target="_blank" rel="noopener" data-en="Chrome Store" data-zh="Chrome 商店安装">Chrome Store</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <section class="hero">
+      <div class="container hero-inner">
+        <div class="hero-badge">
+          <span class="badge-dot" aria-hidden="true"></span>
+          <span data-en="v0.8.2 · 560+ Chrome Web Store Users · 100% Local Loopback" data-zh="v0.8.2 · Chrome 商店 560+ 活跃用户 · 100% 本地回环运行">v0.8.2 · 560+ Chrome Web Store Users · 100% Local Loopback</span>
+        </div>
+
+        <h1 class="hero-title" data-en="Give Any MCP Agent Real Browser Hands" data-zh="给任意支持 MCP 的智能体，装上操作真实浏览器的双手">Give Any MCP Agent Real Browser Hands</h1>
+
+        <p class="hero-subtitle" data-en="AgentLimb pairs a lightweight Chrome extension with a local MCP host on 127.0.0.1. Copy one prompt to connect, route across separate Chrome profiles, or invoke tools over HTTP RPC—keeping every session and cookie on your own machine." data-zh="AgentLimb 由 Chrome 扩展与本地 127.0.0.1 MCP 宿主组成。复制一条提示词即可接入任意 AI 工具，支持多 Chrome 账号独立路由与毫秒级 HTTP RPC 调用，所有网页会话与数据 100% 留在本地。">AgentLimb pairs a lightweight Chrome extension with a local MCP host on 127.0.0.1. Copy one prompt to connect, route across separate Chrome profiles, or invoke tools over HTTP RPC—keeping every session and cookie on your own machine.</p>
+
+        <div class="hero-ctas">
+          <a href="https://chromewebstore.google.com/detail/agentlimb/hldldfepjhljhbcneojddjkkodkjglof" class="btn btn-primary" target="_blank" rel="noopener" data-en="Install on Chrome Web Store" data-zh="Chrome 商店一键安装">Install on Chrome Web Store</a>
+          <a href="https://github.com/hooosberg/AgentLimb/releases/latest" class="btn btn-secondary" target="_blank" rel="noopener" data-en="Download Offline ZIP (v0.8.2)" data-zh="下载离线安装包 (v0.8.2)">Download Offline ZIP (v0.8.2)</a>
+          <a href="https://github.com/hooosberg/AgentLimb" class="btn btn-secondary" target="_blank" rel="noopener" data-en="GitHub (BSL 1.1)" data-zh="GitHub 源码 (BSL 1.1)">GitHub (BSL 1.1)</a>
+        </div>
+
+        <p class="hero-meta" data-en="Works on Windows, macOS & Linux · Chromium 116+ (Chrome, Edge, Brave, Vivaldi) · Node.js 18+" data-zh="支持 Windows / macOS / Linux · Chromium 116+ 内核浏览器（Chrome / Edge / Brave）· 需 Node.js 18+">Works on Windows, macOS &amp; Linux · Chromium 116+ (Chrome, Edge, Brave, Vivaldi) · Node.js 18+</p>
+
+        <div class="hero-terminal" aria-label="3-step quickstart">
+          <div class="terminal-bar">
+            <div class="terminal-dots" aria-hidden="true"><span></span><span></span><span></span></div>
+            <span data-en="1-Minute Local MCP Setup" data-zh="1 分钟本地 MCP 接入流程">1-Minute Local MCP Setup</span>
+            <span>127.0.0.1:8765</span>
+          </div>
+          <div class="terminal-body">
+            <div class="step-card">
+              <div class="step-num">Step 01</div>
+              <h3 class="step-title" data-en="Install & Pin Side Panel" data-zh="安装扩展并打开侧边栏">Install &amp; Pin Side Panel</h3>
+              <p class="step-desc" data-en="Install from Chrome Web Store or load the unpacked ZIP, then click the AgentLimb icon to open the side panel." data-zh="从 Chrome 商店安装或加载离线包，点击扩展图标打开右侧侧边栏。">Install from Chrome Web Store or load the unpacked ZIP, then click the AgentLimb icon to open the side panel.</p>
+            </div>
+            <div class="step-card">
+              <div class="step-num">Step 02</div>
+              <h3 class="step-title" data-en="Copy Onboarding Prompt" data-zh="复制一条接入提示词">Copy Onboarding Prompt</h3>
+              <p class="step-desc" data-en="Paste the built-in setup prompt into Claude Code, Codex, Cursor, or WorkBuddy. Your AI installs ~/.agentlimb automatically." data-zh="将侧边栏提示词发给 Claude Code、Codex、Cursor 或腾讯 WorkBuddy，AI 会自动部署 ~/.agentlimb 并配置 MCP。">Paste the built-in setup prompt into Claude Code, Codex, Cursor, or WorkBuddy. Your AI installs ~/.agentlimb automatically.</p>
+            </div>
+            <div class="step-card">
+              <div class="step-num">Step 03</div>
+              <h3 class="step-title" data-en="Automate in Real Tabs" data-zh="直接驱动真实已登录网页">Automate in Real Tabs</h3>
+              <p class="step-desc" data-en="Your agent drives background tabs inside its own color-coded group without stealing focus or opening a headless browser." data-zh="AI 在独立橙色标签组内后台读页面、填表与交互，复用你已登录的账号，不抢鼠标焦点。">Your agent drives background tabs inside its own color-coded group without stealing focus or opening a headless browser.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="features" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2 data-en="Built for Real Browser Workflows & Local UI Testing" data-zh="专为真实网页工作流与本地自动化测试打造">Built for Real Browser Workflows &amp; Local UI Testing</h2>
+          <p data-en="No headless browser emulation, no cloud relay, and no brittle login cookies to export." data-zh="无需无头浏览器模拟，无需导出 Cookie，不经过任何云端中转服务器。">No headless browser emulation, no cloud relay, and no brittle login cookies to export.</p>
+        </div>
+
+        <div class="grid-2">
+          <article class="card card-featured">
+            <span class="card-kicker" data-en="Core Architecture" data-zh="核心架构">Core Architecture</span>
+            <h3 data-en="1-Prompt Auto-Trust Pairing" data-zh="一条提示词接入，安装即自动授权">1-Prompt Auto-Trust Pairing</h3>
+            <p data-en="The setup prompt embeds the local extension fingerprint so your AI locates the installed source, sets up ~/.agentlimb, and connects over local MCP immediately—zero pairing codes or confirmation screens." data-zh="提示词自带扩展指纹，AI 自动定位本地安装目录并完成 MCP 配置；首次连上即默认受信，无需繁琐配对码，随时可在高级设置切换严格授权窗口。">The setup prompt embeds the local extension fingerprint so your AI locates the installed source, sets up ~/.agentlimb, and connects over local MCP immediately—zero pairing codes or confirmation screens.</p>
+          </article>
+
+          <article class="card">
+            <span class="card-kicker" data-en="Multi-Window" data-zh="多账号隔离">Multi-Window</span>
+            <h3 data-en="Multi-Profile Independent Routing" data-zh="多 Chrome Profile 独立并发路由">Multi-Profile Independent Routing</h3>
+            <p data-en="Keep work, personal, and regional Chrome profiles isolated. Pass the optional browser parameter by profile ID, custom label, or account substring to target the exact window." data-zh="工作号、测试号、国内外多个 Chrome Profile 并行在线各司其职；工具调用传入 browser 参数即可精准路由，彻底告别串号。">Keep work, personal, and regional Chrome profiles isolated. Pass the optional browser parameter by profile ID, custom label, or account substring to target the exact window.</p>
+          </article>
+
+          <article class="card">
+            <span class="card-kicker" data-en="Developer API" data-zh="开发者接口">Developer API</span>
+            <h3 data-en="Native HTTP Tool RPC & Bridge" data-zh="原生 HTTP Tool RPC 与常驻桥接">Native HTTP Tool RPC &amp; Bridge</h3>
+            <p data-en="Call all 16 browser tools directly from local Python scripts or CI harnesses via POST /api/tool with dynamic 8765–8770 port discovery—bypassing stdio startup overhead." data-zh="本地 Python 脚本或自动化程序无需拉起完整 MCP stdio 管道，直接通过 POST /api/tool 毫秒级调用全部 16 项浏览器与侧边栏工具。">Call all 16 browser tools directly from local Python scripts or CI harnesses via POST /api/tool with dynamic 8765–8770 port discovery—bypassing stdio startup overhead.</p>
+          </article>
+
+          <article class="card">
+            <span class="card-kicker" data-en="Privacy & Reliability" data-zh="隐私与可靠性">Privacy &amp; Reliability</span>
+            <h3 data-en="100% Local Loopback & Accessibility Tree" data-zh="100% 本地回环 + 无障碍树精准定位">100% Local Loopback &amp; Accessibility Tree</h3>
+            <p data-en="Structured accessibility tree refs, form inputs, batch steps, network/console inspection, and the side-panel say window stay strictly on 127.0.0.1—zero external telemetry." data-zh="通过可读性极强的网页无障碍树 ref 定位元素，配合多步批处理与侧栏回执窗口，所有页面状态严格留在 127.0.0.1 本机，零云端追踪。">Structured accessibility tree refs, form inputs, batch steps, network/console inspection, and the side-panel say window stay strictly on 127.0.0.1—zero external telemetry.</p>
+          </article>
+        </div>
+
+        <div class="agents-row" aria-label="Compatible MCP clients">
+          <span class="agent-pill">Claude Code</span>
+          <span class="agent-pill">OpenAI Codex</span>
+          <span class="agent-pill">Cursor</span>
+          <span class="agent-pill">Windsurf</span>
+          <span class="agent-pill">Trae</span>
+          <span class="agent-pill">Tencent WorkBuddy</span>
+          <span class="agent-pill">Any Standard MCP Client</span>
+        </div>
+      </div>
+    </section>
+
+    <section id="setup" class="section section-subtle">
+      <div class="container">
+        <div class="section-head">
+          <h2 data-en="Installation & Pre-Flight Notes" data-zh="安装前置检查与避坑提示">Installation &amp; Pre-Flight Notes</h2>
+          <p data-en="Two quick checks before loading the extension so your first run succeeds immediately." data-zh="装之前先过这两关，确保第一次连接 100% 成功。">Two quick checks before loading the extension so your first run succeeds immediately.</p>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <span class="card-kicker" data-en="Windows Users" data-zh="Windows 用户必读">Windows Users</span>
+            <h3 data-en="Use an ASCII-Only Folder Path" data-zh="离线包必须解压到纯英文路径">Use an ASCII-Only Folder Path</h3>
+            <p data-en="If loading the offline ZIP manually on Windows, extract it to an ASCII-only directory such as C:\AgentLimb. Paths containing non-ASCII characters (for example Chinese usernames under Desktop) prevent Chrome from loading module scripts." data-zh="如果在 Windows 上手动加载离线压缩包，请务必解压到纯英文目录（例如 C:\AgentLimb）。若路径包含中文用户名（如 C:\Users\张三\Desktop），Chrome 会拒绝加载 JS 模块。macOS 与 Linux 无此限制。">If loading the offline ZIP manually on Windows, extract it to an ASCII-only directory such as <code>C:\AgentLimb</code>. Paths containing non-ASCII characters (for example Chinese usernames under Desktop) prevent Chrome from loading module scripts.</p>
+          </div>
+          <div class="card">
+            <span class="card-kicker" data-en="Runtime Requirements" data-zh="运行环境要求">Runtime Requirements</span>
+            <h3 data-en="Chromium 116+ & Node.js 18+" data-zh="Chromium 116+ 内核与 Node.js 18+">Chromium 116+ &amp; Node.js 18+</h3>
+            <p data-en="Requires Chrome, Edge, Brave, or Vivaldi based on Chromium 116 or newer (for Side Panel API) and Node.js 18+ on your machine to run the local stdio MCP host." data-zh="需要基于 Chromium 116 及以上版本的现代浏览器（支持侧边栏 API），以及本机安装 Node.js 18+ 用于运行轻量本地 MCP 宿主服务。">Requires Chrome, Edge, Brave, or Vivaldi based on Chromium 116 or newer (for Side Panel API) and Node.js 18+ on your machine to run the local stdio MCP host.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="licensing" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2 data-en="Licensing, Commercial Use & Video Courses" data-zh="开源许可、商业授权与中文实战课程">Licensing, Commercial Use &amp; Video Courses</h2>
+          <p data-en="Free for personal use and evaluation under BSL 1.1. Commercial licenses for teams and full SOP video training for Chinese users." data-zh="个人非商业使用永久免费；企业团队合规商业授权，以及面向中文用户的 10+ 节保姆级实战体系课。">Free for personal use and evaluation under BSL 1.1. Commercial licenses for teams and full SOP video training for Chinese users.</p>
+        </div>
+
+        <div class="grid-3">
+          <article class="card">
+            <span class="card-kicker" data-en="Community · BSL 1.1" data-zh="个人与评估 · BSL 1.1">Community · BSL 1.1</span>
+            <h3 data-en="Personal & Evaluation" data-zh="个人与学习评估版">Personal &amp; Evaluation</h3>
+            <div class="price-line">$0 <span class="price-sub" data-en="free for individuals" data-zh="个人非商业免费">free for individuals</span></div>
+            <ul class="clean-list">
+              <li data-en="Full source code auditable on GitHub" data-zh="GitHub 全量开源代码可审计">Full source code auditable on GitHub</li>
+              <li data-en="Single & multi-profile local MCP tools" data-zh="完整 16 项本地 MCP 浏览器工具">Single &amp; multi-profile local MCP tools</li>
+              <li data-en="Personal productivity, study & testing" data-zh="适用于个人学习、科研与日常效率">Personal productivity, study &amp; testing</li>
+            </ul>
+            <div class="card-actions">
+              <a href="https://chromewebstore.google.com/detail/agentlimb/hldldfepjhljhbcneojddjkkodkjglof" class="btn btn-secondary" target="_blank" rel="noopener" data-en="Install Free" data-zh="免费安装">Install Free</a>
+            </div>
+          </article>
+
+          <article class="card card-featured">
+            <span class="card-kicker" data-en="Business & Teams" data-zh="企业与商业合规">Business &amp; Teams</span>
+            <h3 data-en="Commercial License" data-zh="BSL 1.1 商业 / 团队授权">Commercial License</h3>
+            <div class="price-line">$49 <span class="price-sub" data-en="/ seat · one-time" data-zh="/ 席位 · 买断">/ seat · one-time</span></div>
+            <ul class="clean-list">
+              <li data-en="Company, agency & commercial workflow rights under BSL 1.1" data-zh="合法用于公司、组织内部及商业交付流程">Company, agency &amp; commercial workflow rights under BSL 1.1</li>
+              <li data-en="Priority bug fixes & deployment guidance" data-zh="优先问题排查与多端部署指导">Priority bug fixes &amp; deployment guidance</li>
+              <li data-en="Formal commercial invoice available" data-zh="支持开具正规商业授权证明与发票">Formal commercial invoice available</li>
+            </ul>
+            <div class="card-actions">
+              <a href="mailto:support@hooosberg.com?subject=AgentLimb%20Commercial%20License%20Inquiry" class="btn btn-primary" data-en="Request Commercial License" data-zh="申请商业授权">Request Commercial License</a>
+            </div>
+          </article>
+
+          <article class="card card-course">
+            <span class="card-kicker" data-en="Chinese Video Course · 10+ Lessons" data-zh="中文王牌实战课 · 已上架 10+ 课">Chinese Video Course · 10+ Lessons</span>
+            <h3 data-en="Browser AI Automation Course" data-zh="《浏览器 AI 自动化实战课》">Browser AI Automation Course</h3>
+            <div class="price-line">¥299 <span class="price-sub" data-en="Bilibili Cheese · Lifetime access" data-zh="B站课堂 · 含持续加更与配套包">Bilibili Cheese · Lifetime access</span></div>
+            <ul class="clean-list">
+              <li data-en="Real-world SOPs: procurement, e-commerce ops, multi-site forms & tax filing" data-zh="覆盖招投标、电商后台、三方比价、差评分析、内网填表与电子税务申报">Real-world SOPs: procurement, e-commerce ops, multi-site forms &amp; tax filing</li>
+              <li data-en="Includes curated green package & offline sandbox templates" data-zh="随课附带单站 SOP + 总流程 + Log 文件夹管理模板与仿真练习沙盒">Includes curated green package &amp; offline sandbox templates</li>
+              <li data-en="Step-by-step Chinese tutorials by Hooosberg" data-zh="零代码基础也能跟着跑通，0 退款高口碑实战课">Step-by-step Chinese tutorials by Hooosberg</li>
+            </ul>
+            <div class="card-actions">
+              <a href="https://www.bilibili.com/cheese/play/ss198797202" class="btn btn-primary" target="_blank" rel="noopener" data-en="View Course on Bilibili" data-zh="前往 B 站查看课程">View Course on Bilibili</a>
+              <a href="https://hooosberg.com/apps/agentlimb/" data-href-en="https://hooosberg.com/en/apps/agentlimb/" data-href-zh="https://hooosberg.com/apps/agentlimb/" class="btn btn-secondary" target="_blank" rel="noopener" data-en="Full Guide" data-zh="完整教程">Full Guide</a>
+            </div>
+          </article>
+        </div>
+
+        <div class="notice-box">
+          <strong data-en="Why keep GitHub public under BSL 1.1?" data-zh="为什么保持 GitHub 开源（BSL 1.1）？">Why keep GitHub public under BSL 1.1?</strong>
+          <span data-en=" Browser extensions request broad permissions. Keeping the core extension and local host inspectable lets individual developers audit every line of code for free, while companies obtain straightforward commercial licensing." data-zh=" 浏览器扩展涉及较高的本地权限，开源可审计能让开发者与学员放心安装；个人学习研究免费，企业与商业团队使用可通过商业授权合规落地。"> Browser extensions request broad permissions. Keeping the core extension and local host inspectable lets individual developers audit every line of code for free, while companies obtain straightforward commercial licensing.</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-subtle">
+      <div class="container">
+        <div class="section-head">
+          <h2 data-en="More Tools by Hooosberg Studio" data-zh="湖森堡工作室（Hooosberg）更多独立工具">More Tools by Hooosberg Studio</h2>
+          <p data-en="Focused, local-first software built for creators and independent developers." data-zh="坚持本地优先、极简克制的创作者与独立开发者工具矩阵。">Focused, local-first software built for creators and independent developers.</p>
+        </div>
+
+        <div class="grid-2">
+          <article class="card">
+            <span class="card-kicker">macOS Screen Recorder</span>
+            <h3>LeanTake 恰录</h3>
+            <p data-en="4.1 MB native macOS screen recorder with zero export wait, 3D paw cursor highlights, live drawing annotations, and an invisible teleprompter." data-zh="仅 4.1 MB 的原生 macOS 录屏神器：零导出等待、3D 猫爪光标高亮、实时画笔批注与录制隐形提词器，支持免费版直接体验。">4.1 MB native macOS screen recorder with zero export wait, 3D paw cursor highlights, live drawing annotations, and an invisible teleprompter.</p>
+            <div class="card-actions">
+              <a href="https://leantake.hooosberg.com/" data-href-en="https://leantake.hooosberg.com/" data-href-zh="https://leantake.hooosberg.com/zh" class="btn btn-secondary" target="_blank" rel="noopener" data-en="Visit leantake.hooosberg.com" data-zh="了解 LeanTake 恰录">Visit leantake.hooosberg.com</a>
+            </div>
+          </article>
+
+          <article class="card">
+            <span class="card-kicker">Hub &amp; Release Notes</span>
+            <h3 data-en="Hooosberg App Directory & Blog" data-zh="湖森堡官网博客与全系应用矩阵">Hooosberg App Directory &amp; Blog</h3>
+            <p data-en="Read engineering logs, video episode breakdowns, WitNote AI Markdown notes, TrekReel 3D map videos, and full AgentLimb changelogs." data-zh="查看 AgentLimb 完整版本更新日志、每期免费视频配套提示词与课件、WitNote AI 笔记与更多独立软件。">Read engineering logs, video episode breakdowns, WitNote AI Markdown notes, TrekReel 3D map videos, and full AgentLimb changelogs.</p>
+            <div class="card-actions">
+              <a href="https://hooosberg.com/en/apps/agentlimb/" data-href-en="https://hooosberg.com/en/apps/agentlimb/" data-href-zh="https://hooosberg.com/apps/agentlimb/" class="btn btn-secondary" target="_blank" rel="noopener" data-en="Open hooosberg.com" data-zh="进入 hooosberg.com 主站">Open hooosberg.com</a>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div class="footer-brand">
+        <div class="footer-title">
+          <img src="/icons/icon128.png" alt="AgentLimb" width="22" height="22" class="brand-icon" />
+          <span>AgentLimb</span>
+        </div>
+        <p class="footer-meta" data-en="Local MCP Browser Bridge for AI Agents." data-zh="面向 AI 智能体的纯本地 MCP 浏览器控制桥梁。">Local MCP Browser Bridge for AI Agents.</p>
+        <p class="footer-meta">© 2026 Yuanbo Hu (trading as hooosberg). BSL 1.1.</p>
+      </div>
+
+      <div class="footer-col">
+        <h4 data-en="Product" data-zh="产品入口">Product</h4>
+        <ul>
+          <li><a href="https://chromewebstore.google.com/detail/agentlimb/hldldfepjhljhbcneojddjkkodkjglof" target="_blank" rel="noopener" data-en="Chrome Web Store" data-zh="Chrome 商店">Chrome Web Store</a></li>
+          <li><a href="https://github.com/hooosberg/AgentLimb" target="_blank" rel="noopener">GitHub</a></li>
+          <li><a href="https://github.com/hooosberg/AgentLimb/releases/latest" target="_blank" rel="noopener" data-en="Offline Releases" data-zh="离线安装包">Offline Releases</a></li>
+          <li><a href="https://hooosberg.com/apps/agentlimb/" data-href-en="https://hooosberg.com/en/apps/agentlimb/" data-href-zh="https://hooosberg.com/apps/agentlimb/" target="_blank" rel="noopener" data-en="Documentation" data-zh="文档与更新日志">Documentation</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <h4 data-en="Legal" data-zh="法律条款">Legal</h4>
+        <ul>
+          <li><a href="/terms.html" data-en="Terms of Service" data-zh="服务条款">Terms of Service</a></li>
+          <li><a href="/refund.html" data-en="Refund Policy" data-zh="退款政策">Refund Policy</a></li>
+          <li><a href="/privacy.html" data-en="Privacy Policy" data-zh="隐私政策">Privacy Policy</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <h4 data-en="Contact" data-zh="联系支持">Contact</h4>
+        <ul>
+          <li><a href="mailto:support@hooosberg.com">support@hooosberg.com</a></li>
+          <li><a href="https://www.bilibili.com/cheese/play/ss198797202" target="_blank" rel="noopener" data-en="Bilibili Course" data-zh="B 站实战课程">Bilibili Course</a></li>
+        </ul>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>
