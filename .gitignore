@@ -21,6 +21,7 @@ dist/
 build/
 coverage/
 *.zip
+!website/downloads/AgentLimb-Chrome-Extension.zip
 *.crx
 
 # ── 运行时状态 ─────────────────────────────────────────

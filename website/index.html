@@ -13,8 +13,8 @@
   <meta property="og:description" content="Connect Claude Code, Codex, Cursor, Windsurf, Trae, or WorkBuddy to your real browser over local MCP. Multi-profile routing and HTTP RPC. 100% local." />
   <meta property="og:url" content="https://agentlimb.com/" />
   <meta property="og:site_name" content="AgentLimb" />
-  <link rel="stylesheet" href="/styles.css?v=0.8.2b" />
-  <script src="/app.js?v=0.8.2b"></script>
+  <link rel="stylesheet" href="/styles.css?v=0.8.2c" />
+  <script src="/app.js?v=0.8.2c"></script>
 </head>
 <body>
   <header class="site-header">
@@ -39,7 +39,8 @@
           <span class="icon-sun" aria-hidden="true">☀</span>
           <span class="icon-moon" aria-hidden="true">☾</span>
         </button>
-        <a href="https://chromewebstore.google.com/detail/agentlimb/hldldfepjhljhbcneojddjkkodkjglof" class="cta-btn" target="_blank" rel="noopener" data-en="Chrome Store" data-zh="Chrome 商店安装">Chrome Store</a>
+        <a href="https://chromewebstore.google.com/detail/agentlimb/hldldfepjhljhbcneojddjkkodkjglof" class="cta-btn only-en" target="_blank" rel="noopener">Chrome Store</a>
+        <a href="/downloads/AgentLimb-Chrome-Extension.zip" download="AgentLimb-v0.8.2-Chrome-Extension.zip" class="cta-btn only-zh">下载离线包 (免梯)</a>
       </div>
     </div>
   </header>
@@ -56,10 +57,16 @@
 
         <p class="hero-subtitle" data-en="AgentLimb pairs a lightweight Chrome extension with a local MCP host on 127.0.0.1. Copy one prompt to connect, route across separate Chrome profiles, or invoke tools over HTTP RPC—keeping every session and cookie strictly on your own machine." data-zh="AgentLimb 由 Chrome 扩展与本地 127.0.0.1 MCP 宿主组成。复制一条提示词即可接入任意 AI 工具，支持多 Chrome 账号独立路由与毫秒级 HTTP RPC 调用，所有网页会话与数据 100% 留在本地。">AgentLimb pairs a lightweight Chrome extension with a local MCP host on 127.0.0.1. Copy one prompt to connect, route across separate Chrome profiles, or invoke tools over HTTP RPC—keeping every session and cookie strictly on your own machine.</p>
 
-        <div class="hero-ctas">
-          <a href="https://chromewebstore.google.com/detail/agentlimb/hldldfepjhljhbcneojddjkkodkjglof" class="btn btn-primary" target="_blank" rel="noopener" data-en="Install on Chrome Web Store" data-zh="Chrome 商店免费安装">Install on Chrome Web Store</a>
-          <a href="https://github.com/hooosberg/AgentLimb/releases/latest" class="btn btn-secondary" target="_blank" rel="noopener" data-en="Download Offline ZIP (v0.8.2)" data-zh="下载离线安装包 (v0.8.2)">Download Offline ZIP (v0.8.2)</a>
-          <a href="https://github.com/hooosberg/AgentLimb" class="btn btn-secondary" target="_blank" rel="noopener" data-en="GitHub Source (BSL 1.1)" data-zh="GitHub 开源源码">GitHub Source (BSL 1.1)</a>
+        <div class="hero-ctas only-en">
+          <a href="https://chromewebstore.google.com/detail/agentlimb/hldldfepjhljhbcneojddjkkodkjglof" class="btn btn-primary" target="_blank" rel="noopener">Install on Chrome Web Store</a>
+          <a href="/downloads/AgentLimb-Chrome-Extension.zip" download="AgentLimb-v0.8.2-Chrome-Extension.zip" class="btn btn-secondary">Download Offline ZIP (v0.8.2)</a>
+          <a href="https://github.com/hooosberg/AgentLimb/releases/latest" class="btn btn-secondary" target="_blank" rel="noopener">GitHub Releases (BSL 1.1)</a>
+        </div>
+
+        <div class="hero-ctas only-zh">
+          <a href="/downloads/AgentLimb-Chrome-Extension.zip" download="AgentLimb-v0.8.2-Chrome-Extension.zip" class="btn btn-primary">下载离线安装包 (国内直链 · v0.8.2)</a>
+          <a href="https://github.com/hooosberg/AgentLimb/releases/latest" class="btn btn-secondary" target="_blank" rel="noopener">GitHub Releases 离线包</a>
+          <a href="https://chromewebstore.google.com/detail/agentlimb/hldldfepjhljhbcneojddjkkodkjglof" class="btn btn-secondary" target="_blank" rel="noopener">Chrome 官方商店 (需科学上网)</a>
         </div>
 
         <p class="hero-meta" data-en="Works on Windows, macOS & Linux · Chromium 116+ (Chrome, Edge, Brave, Vivaldi) · Node.js 18+" data-zh="支持 Windows / macOS / Linux · Chromium 116+ 内核浏览器（Chrome / Edge / Brave）· 需 Node.js 18+">Works on Windows, macOS &amp; Linux · Chromium 116+ (Chrome, Edge, Brave, Vivaldi) · Node.js 18+</p>
@@ -292,7 +299,9 @@
           <li><a href="/terms.html" data-en="Terms of Use" data-zh="使用条款">Terms of Use</a></li>
           <li><a href="/privacy.html" data-en="Privacy Policy" data-zh="隐私政策">Privacy Policy</a></li>
           <li><a href="mailto:support@hooosberg.com">support@hooosberg.com</a></li>
+          <li class="only-en"><a href="https://www.youtube.com/@HooosbergAI" target="_blank" rel="noopener">YouTube (@HooosbergAI)</a></li>
           <li class="only-zh"><a href="https://www.bilibili.com/cheese/play/ss198797202" target="_blank" rel="noopener">B 站自动化实战课</a></li>
+          <li class="only-zh"><a href="https://www.youtube.com/@hooosberg" target="_blank" rel="noopener">YouTube 中文频道</a></li>
         </ul>
       </div>
     </div>
