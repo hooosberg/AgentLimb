@@ -80,7 +80,7 @@ let copyingPrompt = false;
 let clientManagerSignature = '';
 let settingsPage = 'home';
 let toastTimer = null;
-let updateCheckState = { state: 'idle', latestVersion: null, url: 'https://github.com/hooosberg/AgentLimb/releases/latest' };
+let updateCheckState = { state: 'idle', latestVersion: null, url: 'https://agentlimb.com/' };
 let updateCheckedOnce = false;
 // Last time the panel saw a live connection. A brief drop (worker suspended,
 // SSE torn down) must not bounce the user back to the "not connected" screen
@@ -874,7 +874,7 @@ function renderUpdateStatus() {
     els.linkUpdateDownload.hidden = true;
   } else if (state === 'available' && latestVersion) {
     els.updateStatus.textContent = text('updateAvailable')(latestVersion, currentVersion);
-    els.linkUpdateDownload.href = url || 'https://github.com/hooosberg/AgentLimb/releases/latest';
+    els.linkUpdateDownload.href = url || 'https://agentlimb.com/';
     els.linkUpdateDownload.hidden = false;
     $('row-about-value').textContent = text('updateRowBadge')(latestVersion);
   } else if (state === 'upToDate') {
@@ -896,35 +896,55 @@ async function checkForUpdates() {
   renderUpdateStatus();
   const currentVersion = manifest.version || '0.0.0';
   let latestVersion = null;
-  let releaseUrl = 'https://github.com/hooosberg/AgentLimb/releases/latest';
+  let releaseUrl = 'https://agentlimb.com/';
 
+  // Primary: official static manifest on Cloudflare Pages (fast & accessible in China).
   try {
-    const res = await fetch('https://api.github.com/repos/hooosberg/AgentLimb/releases/latest', {
-      headers: { Accept: 'application/vnd.github+json' },
-      signal: AbortSignal.timeout(4500),
+    const siteRes = await fetch('https://agentlimb.com/version.json', {
+      cache: 'no-store',
+      signal: AbortSignal.timeout(4000),
     });
-    if (res.ok) {
-      const data = await res.json();
-      const tag = String(data?.tag_name || '').replace(/^v/i, '').trim();
-      if (/^\d+\.\d+\.\d+/.test(tag)) {
-        latestVersion = tag;
-        if (data?.html_url) releaseUrl = data.html_url;
+    if (siteRes.ok) {
+      const siteData = await siteRes.json();
+      const siteVer = String(siteData?.version || '').replace(/^v/i, '').trim();
+      if (/^\d+\.\d+\.\d+/.test(siteVer)) {
+        latestVersion = siteVer;
+        if (siteData?.websiteUrl || siteData?.releaseUrl) {
+          releaseUrl = siteData.websiteUrl || siteData.releaseUrl;
+        }
       }
     }
-  } catch (_) { /* fallback to main package.json below */ }
+  } catch (_) { /* fallback to GitHub below */ }
 
-  try {
-    const pkgRes = await fetch('https://raw.githubusercontent.com/hooosberg/AgentLimb/main/package.json', {
-      signal: AbortSignal.timeout(4500),
-    });
-    if (pkgRes.ok) {
-      const pkgData = await pkgRes.json();
-      const mainVer = String(pkgData?.version || '').trim();
-      if (/^\d+\.\d+\.\d+/.test(mainVer) && (!latestVersion || compareSemver(mainVer, latestVersion) > 0)) {
-        latestVersion = mainVer;
+  if (!latestVersion) {
+    try {
+      const res = await fetch('https://api.github.com/repos/hooosberg/AgentLimb/releases/latest', {
+        headers: { Accept: 'application/vnd.github+json' },
+        signal: AbortSignal.timeout(4500),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const tag = String(data?.tag_name || '').replace(/^v/i, '').trim();
+        if (/^\d+\.\d+\.\d+/.test(tag)) {
+          latestVersion = tag;
+          if (data?.html_url) releaseUrl = data.html_url;
+        }
       }
-    }
-  } catch (_) { /* ignore */ }
+    } catch (_) { /* fallback to main package.json below */ }
+
+    try {
+      const pkgRes = await fetch('https://raw.githubusercontent.com/hooosberg/AgentLimb/main/package.json', {
+        signal: AbortSignal.timeout(4500),
+      });
+      if (pkgRes.ok) {
+        const pkgData = await pkgRes.json();
+        const mainVer = String(pkgData?.version || '').trim();
+        if (/^\d+\.\d+\.\d+/.test(mainVer) && (!latestVersion || compareSemver(mainVer, latestVersion) > 0)) {
+          latestVersion = mainVer;
+        }
+      }
+    } catch (_) { /* ignore */ }
+  }
 
   if (!latestVersion) {
     updateCheckState = { state: 'error', latestVersion: null, url: releaseUrl };
