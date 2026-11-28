@@ -45,6 +45,15 @@
       if (href) el.setAttribute("href", href);
     });
 
+    document.querySelectorAll(".only-zh").forEach((el) => {
+      el.hidden = !isZh;
+      el.style.display = isZh ? "" : "none";
+    });
+    document.querySelectorAll(".only-en").forEach((el) => {
+      el.hidden = isZh;
+      el.style.display = isZh ? "none" : "";
+    });
+
     const toggleBtn = document.getElementById("al-lang-toggle");
     if (toggleBtn) {
       toggleBtn.textContent = isZh ? "EN" : "中文";
