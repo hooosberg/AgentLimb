@@ -639,6 +639,14 @@ code {
   color: var(--text-secondary);
 }
 
+:root[data-locale="zh"] .only-en {
+  display: none !important;
+}
+
+:root:not([data-locale="zh"]) .only-zh {
+  display: none !important;
+}
+
 @media (max-width: 860px) {
   .nav { display: none; }
   .terminal-body,
