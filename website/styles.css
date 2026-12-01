@@ -657,3 +657,481 @@ code {
   }
   .cta-btn { display: none; }
 }
+
+/* ===== v0.8.3 Flagship Upgrade (Aligned with LeanTake Design System) ===== */
+
+.nav-link--featured {
+  color: var(--accent-text);
+  font-weight: 600;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  transition: background 0.18s ease, transform 0.18s ease;
+}
+
+.nav-link--featured:hover {
+  transform: translateY(-1px);
+}
+
+.al-hero {
+  position: relative;
+  overflow: hidden;
+  padding-top: 56px;
+}
+
+.al-hero__aura {
+  position: absolute;
+  inset: -120px -10% auto;
+  height: 620px;
+  background:
+    radial-gradient(48% 58% at 50% 24%, rgba(0, 113, 227, 0.12) 0%, rgba(120, 119, 198, 0.06) 45%, transparent 78%),
+    radial-gradient(35% 40% at 76% 36%, rgba(255, 149, 0, 0.08) 0%, transparent 72%);
+  pointer-events: none;
+}
+
+:root[data-theme="dark"] .al-hero__aura {
+  background:
+    radial-gradient(50% 60% at 50% 24%, rgba(10, 132, 255, 0.22) 0%, rgba(94, 92, 230, 0.12) 48%, transparent 78%),
+    radial-gradient(36% 42% at 76% 36%, rgba(255, 159, 10, 0.12) 0%, transparent 72%);
+}
+
+.al-hero__inner {
+  position: relative;
+}
+
+.al-laurel {
+  direction: ltr;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 0 auto 22px;
+  padding: 12px 18px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, rgba(180, 134, 44, 0.08) 0%, var(--surface) 100%);
+  border: 1px solid rgba(180, 134, 44, 0.28);
+  box-shadow: 0 6px 20px rgba(180, 134, 44, 0.07);
+  text-align: center;
+  text-decoration: none;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.al-laurel:hover {
+  transform: translateY(-1.5px);
+  border-color: rgba(180, 134, 44, 0.5);
+  box-shadow: 0 10px 26px rgba(180, 134, 44, 0.14);
+}
+
+:root[data-theme="dark"] .al-laurel {
+  background: linear-gradient(180deg, rgba(217, 179, 98, 0.12) 0%, var(--surface) 100%);
+  border-color: rgba(217, 179, 98, 0.34);
+}
+
+.al-laurel__svg {
+  width: 24px;
+  height: 48px;
+  color: #b4862c;
+  flex-shrink: 0;
+}
+
+:root[data-theme="dark"] .al-laurel__svg {
+  color: #e2be72;
+}
+
+.al-laurel__svg--right {
+  transform: scaleX(-1);
+}
+
+.al-laurel__body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.al-laurel__kicker {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: #9e721e;
+}
+
+:root[data-theme="dark"] .al-laurel__kicker {
+  color: #e2be72;
+}
+
+.al-laurel__title {
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
+
+.al-laurel__sub {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.al-hero__title {
+  font-size: clamp(2.35rem, 5vw, 3.85rem);
+  line-height: 1.07;
+  letter-spacing: -0.035em;
+}
+
+.al-hero__subtitle {
+  max-width: 680px;
+}
+
+.btn-lg {
+  padding: 13px 24px;
+  font-size: 15px;
+}
+
+/* Social Proof 4-Metric Strip */
+.al-proof-strip {
+  margin: 22px auto 26px;
+  max-width: 820px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.al-proof-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 13px 10px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.18s ease, border-color 0.18s ease;
+}
+
+a.al-proof-item:hover {
+  transform: translateY(-2px);
+  border-color: var(--border-strong);
+}
+
+.al-proof-val {
+  font-size: 20px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+
+.al-proof-lbl {
+  font-size: 12px;
+  color: var(--muted);
+  text-align: center;
+}
+
+/* Compatible AI Tools Seamless Marquee (Aligned with LeanTake) */
+.al-hero-marquee {
+  margin: 0 auto 30px;
+  max-width: 960px;
+  padding: 16px 0 14px;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+.al-hero-marquee__head {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.al-hero-marquee__badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.al-hero-marquee__label {
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--muted);
+}
+
+.al-marquee {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  mask-image: linear-gradient(to right, transparent 0%, #000 10%, #000 90%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 10%, #000 90%, transparent 100%);
+  padding: 4px 0;
+}
+
+.al-marquee__track {
+  display: flex;
+  width: max-content;
+  animation: al-agent-scroll 34s linear infinite;
+}
+
+.al-marquee:hover .al-marquee__track {
+  animation-play-state: paused;
+}
+
+.al-marquee__group {
+  display: flex;
+  align-items: center;
+  gap: 40px;
+  padding-right: 40px;
+}
+
+.al-agent-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  color: var(--text);
+  opacity: 0.68;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  transition: opacity 0.2s ease, filter 0.2s ease;
+}
+
+.al-agent-item:hover {
+  opacity: 1;
+}
+
+.al-agent-logo {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+  flex-shrink: 0;
+  transition: filter 0.2s ease;
+}
+
+.al-agent-item:hover .al-agent-logo {
+  filter: brightness(0.45);
+}
+
+:root[data-theme="dark"] .al-agent-logo {
+  filter: brightness(1.22);
+}
+
+:root[data-theme="dark"] .al-agent-item:hover .al-agent-logo {
+  filter: brightness(1.65);
+}
+
+.al-closer {
+  margin-top: 32px;
+  padding: 26px 28px;
+  border-radius: 20px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 18px;
+}
+
+.al-closer__text {
+  max-width: 520px;
+}
+
+.al-closer__text h3 {
+  margin: 0 0 6px;
+  font-size: 17px;
+  font-weight: 680;
+  color: var(--text);
+}
+
+.al-closer__text p {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--text-secondary);
+}
+
+.al-closer__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+@keyframes al-agent-scroll {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .al-marquee__track {
+    animation: none;
+    flex-wrap: wrap;
+    justify-content: center;
+    width: auto;
+  }
+  .al-marquee__group[aria-hidden="true"] {
+    display: none;
+  }
+}
+
+/* LeanTake Flagship Spotlight Funnel */
+.al-spotlight {
+  display: grid;
+  grid-template-columns: 1.12fr 0.88fr;
+  gap: 32px;
+  align-items: center;
+  padding: 34px;
+  border-radius: 24px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-md);
+}
+
+.al-spotlight__kicker {
+  display: inline-block;
+  margin-bottom: 10px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--accent-text);
+}
+
+.al-spotlight__title {
+  margin: 0 0 12px;
+  font-size: clamp(1.55rem, 2.8vw, 2.1rem);
+  line-height: 1.18;
+  letter-spacing: -0.025em;
+  color: var(--text);
+}
+
+.al-spotlight__desc {
+  margin: 0 0 18px;
+  font-size: 15px;
+  color: var(--text-secondary);
+  line-height: 1.65;
+}
+
+.al-spotlight__pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 22px;
+}
+
+.al-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  font-size: 12.5px;
+  font-weight: 550;
+  color: var(--text-secondary);
+}
+
+.al-spotlight__media {
+  display: block;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+  background: var(--bg-subtle);
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease;
+}
+
+.al-spotlight__media:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-md);
+}
+
+.al-spotlight__media img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+
+/* FAQ Accordion (Aligned with LeanTake) */
+.al-faq-wrap {
+  max-width: 820px;
+}
+
+.al-faq-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.al-faq-item {
+  border-radius: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 18px 22px;
+}
+
+.al-faq-item summary {
+  cursor: pointer;
+  font-size: 15.5px;
+  font-weight: 650;
+  color: var(--text);
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.al-faq-item summary::-webkit-details-marker {
+  display: none;
+}
+
+.al-faq-item summary::after {
+  content: "+";
+  font-size: 18px;
+  font-weight: 400;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+
+.al-faq-item[open] summary::after {
+  content: "−";
+}
+
+.al-faq-item p {
+  margin: 12px 0 0;
+  font-size: 14.5px;
+  color: var(--text-secondary);
+  line-height: 1.65;
+}
+
+@media (max-width: 860px) {
+  .al-proof-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .al-spotlight {
+    grid-template-columns: 1fr;
+    padding: 24px 20px;
+  }
+  .al-laurel {
+    padding: 10px 12px;
+    gap: 6px;
+  }
+  .al-laurel__svg {
+    width: 18px;
+    height: 36px;
+  }
+}

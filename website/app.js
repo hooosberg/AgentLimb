@@ -45,6 +45,11 @@
       if (href) el.setAttribute("href", href);
     });
 
+    document.querySelectorAll("[data-src-en][data-src-zh]").forEach((el) => {
+      const src = isZh ? el.getAttribute("data-src-zh") : el.getAttribute("data-src-en");
+      if (src) el.setAttribute("src", src);
+    });
+
     document.querySelectorAll(".only-zh").forEach((el) => {
       el.hidden = !isZh;
       el.style.display = isZh ? "" : "none";

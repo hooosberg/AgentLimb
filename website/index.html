@@ -4,17 +4,59 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title data-en="AgentLimb — Free Local MCP Browser Bridge for AI Agents (v0.8.2)" data-zh="AgentLimb — 免费开源的本地 MCP 浏览器控制扩展 (v0.8.2)">AgentLimb — Free Local MCP Browser Bridge for AI Agents (v0.8.2)</title>
-  <meta name="description" content="Free and open-source (BSL 1.1) Chrome extension and local MCP host on 127.0.0.1. Connect Claude Code, Codex, Cursor, Windsurf, Trae, or WorkBuddy to your real browser." />
+  <meta name="description" content="Free and open-source (BSL 1.1) Chrome extension and local MCP host on 127.0.0.1. Rated 5.0/5 on Chrome Web Store with 560+ users and 95+ GitHub stars. Connect Claude Code, Codex, Cursor, Antigravity, Windsurf, Trae, or WorkBuddy to your real browser." />
   <link rel="canonical" href="https://agentlimb.com/" />
   <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
   <link rel="icon" href="/icons/icon128.png" type="image/png" />
   <meta property="og:type" content="website" />
   <meta property="og:title" content="AgentLimb — Free Local MCP Browser Bridge for AI Agents" />
-  <meta property="og:description" content="Connect Claude Code, Codex, Cursor, Windsurf, Trae, or WorkBuddy to your real browser over local MCP. Multi-profile routing and HTTP RPC. 100% local." />
+  <meta property="og:description" content="5.0★ Chrome Web Store · 560+ users · 95+ GitHub stars. Connect Claude Code, Codex, Cursor, Antigravity, Windsurf, Trae, or WorkBuddy to your real browser over local MCP. 100% local." />
   <meta property="og:url" content="https://agentlimb.com/" />
   <meta property="og:site_name" content="AgentLimb" />
-  <link rel="stylesheet" href="/styles.css?v=0.8.2c" />
-  <script src="/app.js?v=0.8.2c"></script>
+  <link rel="stylesheet" href="/styles.css?v=0.8.4" />
+  <script src="/app.js?v=0.8.4"></script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "name": "AgentLimb",
+        "applicationCategory": "DeveloperApplication",
+        "operatingSystem": "Windows, macOS, Linux",
+        "softwareVersion": "0.8.2",
+        "url": "https://agentlimb.com/",
+        "downloadUrl": "https://chromewebstore.google.com/detail/agentlimb/hldldfepjhljhbcneojddjkkodkjglof",
+        "license": "https://github.com/hooosberg/AgentLimb/blob/main/LICENSE",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "aggregateRating": { "@type": "AggregateRating", "ratingValue": "5.0", "bestRating": "5", "ratingCount": "1" },
+        "author": { "@type": "Person", "name": "Yuanbo Hu", "url": "https://hooosberg.com/" },
+        "description": "Free and open-source (BSL 1.1) Chrome extension and local MCP host on 127.0.0.1 connecting AI agents like Claude Code, Codex, Cursor, Antigravity, Windsurf, Trae, and WorkBuddy to your real Chrome profiles."
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Is AgentLimb completely free and local?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. AgentLimb is 100% free for personal use and open-source under BSL 1.1. The extension talks only to your local MCP host on 127.0.0.1 with zero cloud relay servers."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Which AI coding tools work with AgentLimb?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Any standard MCP client works out of the box, including Claude Code, OpenAI Codex, Cursor, Antigravity, Windsurf, Trae, Tencent WorkBuddy, Claude Desktop, Cline, and Roo Code."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
 </head>
 <body>
   <header class="site-header">
@@ -28,9 +70,9 @@
       <nav class="nav" aria-label="Primary navigation">
         <a href="#features" class="nav-link" data-en="Capabilities" data-zh="核心能力">Capabilities</a>
         <a href="#setup" class="nav-link" data-en="Setup" data-zh="安装避坑">Setup</a>
+        <a href="https://leantake.hooosberg.com/" data-href-en="https://leantake.hooosberg.com/" data-href-zh="https://leantake.hooosberg.com/zh" target="_blank" rel="noopener" class="nav-link nav-link--featured" data-en="LeanTake Recorder ↗" data-zh="LeanTake 录屏 ↗">LeanTake Recorder ↗</a>
         <a href="#courses" class="nav-link only-zh" data-en="Courses" data-zh="B 站实战课">B 站实战课</a>
-        <a href="#ecosystem" class="nav-link" data-en="Hooosberg Apps" data-zh="湖森堡全系产品">Hooosberg Apps</a>
-        <a href="https://hooosberg.com/en/apps/agentlimb/" data-href-en="https://hooosberg.com/en/apps/agentlimb/" data-href-zh="https://hooosberg.com/apps/agentlimb/" class="nav-link" target="_blank" rel="noopener" data-en="Blog & Docs" data-zh="博客详情与教程">Blog &amp; Docs</a>
+        <a href="https://hooosberg.com/en/blog/" data-href-en="https://hooosberg.com/en/blog/" data-href-zh="https://hooosberg.com/blog/" class="nav-link" target="_blank" rel="noopener" data-en="Blog ↗" data-zh="个人博客 ↗">Blog ↗</a>
       </nav>
 
       <div class="actions">
@@ -46,30 +88,105 @@
   </header>
 
   <main class="main">
-    <section class="hero">
-      <div class="container hero-inner">
-        <div class="hero-badge">
-          <span class="badge-dot" aria-hidden="true"></span>
-          <span data-en="v0.8.2 · 100% Free & Open Source (BSL 1.1) · 560+ CWS Users" data-zh="v0.8.2 · 100% 免费开源 (BSL 1.1) · Chrome 商店 560+ 活跃用户">v0.8.2 · 100% Free &amp; Open Source (BSL 1.1) · 560+ CWS Users</span>
-        </div>
+    <section class="hero al-hero">
+      <div class="al-hero__aura" aria-hidden="true"></div>
+      <div class="container hero-inner al-hero__inner">
+        <a
+          href="https://chromewebstore.google.com/detail/agentlimb/hldldfepjhljhbcneojddjkkodkjglof"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="al-laurel"
+          aria-label="Chrome Web Store 5.0 Rated · 560+ Active Users · 95+ GitHub Stars"
+        >
+          <svg class="al-laurel__svg" viewBox="0 0 42 86" fill="none" aria-hidden="true">
+            <path d="M35 80C20 68 12 49 14 27C15 18 19 10 26 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+            <path d="M29 74C21 71 16 66 15 60C22 61 27 66 29 74Z" fill="currentColor" opacity="0.92" />
+            <path d="M21 63C13 59 9 53 9 46C16 48 21 54 21 63Z" fill="currentColor" opacity="0.92" />
+            <path d="M16 50C8 45 5 38 6 31C13 34 17 41 16 50Z" fill="currentColor" opacity="0.92" />
+            <path d="M15 36C8 30 6 23 8 16C14 20 17 27 15 36Z" fill="currentColor" opacity="0.92" />
+            <path d="M18 22C13 16 12 10 15 4C20 9 21 15 18 22Z" fill="currentColor" opacity="0.92" />
+            <path d="M24 70C26 63 25 56 21 51C20 57 21 64 24 70Z" fill="currentColor" opacity="0.65" />
+            <path d="M19 56C22 49 22 42 18 37C16 43 16 50 19 56Z" fill="currentColor" opacity="0.65" />
+            <path d="M18 41C21 34 22 27 19 22C16 28 16 35 18 41Z" fill="currentColor" opacity="0.65" />
+            <path d="M21 26C25 20 26 14 24 9C20 14 19 20 21 26Z" fill="currentColor" opacity="0.65" />
+          </svg>
+          <span class="al-laurel__body">
+            <span class="al-laurel__kicker" data-en="CHROME WEB STORE · GITHUB OPEN SOURCE" data-zh="CHROME 官方商店 · GITHUB 开源口碑">CHROME WEB STORE · GITHUB OPEN SOURCE</span>
+            <strong class="al-laurel__title" data-en="5.0 ★ Rated · 560+ Users · 95+ GitHub Stars" data-zh="5.0 ★ 满分评价 · 560+ 活跃用户 · GitHub 95+ ★">5.0 ★ Rated · 560+ Users · 95+ GitHub Stars</strong>
+            <span class="al-laurel__sub" data-en="v0.8.2 · 100% Free & Local MCP · BSL 1.1" data-zh="v0.8.2 · 100% 免费开源 · 纯本地 127.0.0.1 零云端">v0.8.2 · 100% Free &amp; Local MCP · BSL 1.1</span>
+          </span>
+          <svg class="al-laurel__svg al-laurel__svg--right" viewBox="0 0 42 86" fill="none" aria-hidden="true">
+            <path d="M35 80C20 68 12 49 14 27C15 18 19 10 26 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+            <path d="M29 74C21 71 16 66 15 60C22 61 27 66 29 74Z" fill="currentColor" opacity="0.92" />
+            <path d="M21 63C13 59 9 53 9 46C16 48 21 54 21 63Z" fill="currentColor" opacity="0.92" />
+            <path d="M16 50C8 45 5 38 6 31C13 34 17 41 16 50Z" fill="currentColor" opacity="0.92" />
+            <path d="M15 36C8 30 6 23 8 16C14 20 17 27 15 36Z" fill="currentColor" opacity="0.92" />
+            <path d="M18 22C13 16 12 10 15 4C20 9 21 15 18 22Z" fill="currentColor" opacity="0.92" />
+            <path d="M24 70C26 63 25 56 21 51C20 57 21 64 24 70Z" fill="currentColor" opacity="0.65" />
+            <path d="M19 56C22 49 22 42 18 37C16 43 16 50 19 56Z" fill="currentColor" opacity="0.65" />
+            <path d="M18 41C21 34 22 27 19 22C16 28 16 35 18 41Z" fill="currentColor" opacity="0.65" />
+            <path d="M21 26C25 20 26 14 24 9C20 14 19 20 21 26Z" fill="currentColor" opacity="0.65" />
+          </svg>
+        </a>
 
-        <h1 class="hero-title" data-en="Give Any MCP Agent Real Browser Hands" data-zh="给任意支持 MCP 的智能体，装上操作真实浏览器的双手">Give Any MCP Agent Real Browser Hands</h1>
+        <h1 class="hero-title al-hero__title" data-en="Give Any MCP Agent Real Browser Hands" data-zh="给任意支持 MCP 的智能体，装上操作真实浏览器的双手">Give Any MCP Agent Real Browser Hands</h1>
 
-        <p class="hero-subtitle" data-en="AgentLimb pairs a lightweight Chrome extension with a local MCP host on 127.0.0.1. Copy one prompt to connect, route across separate Chrome profiles, or invoke tools over HTTP RPC—keeping every session and cookie strictly on your own machine." data-zh="AgentLimb 由 Chrome 扩展与本地 127.0.0.1 MCP 宿主组成。复制一条提示词即可接入任意 AI 工具，支持多 Chrome 账号独立路由与毫秒级 HTTP RPC 调用，所有网页会话与数据 100% 留在本地。">AgentLimb pairs a lightweight Chrome extension with a local MCP host on 127.0.0.1. Copy one prompt to connect, route across separate Chrome profiles, or invoke tools over HTTP RPC—keeping every session and cookie strictly on your own machine.</p>
+        <p class="hero-subtitle al-hero__subtitle" data-en="AgentLimb pairs a lightweight Chrome extension with a local MCP host on 127.0.0.1. Copy one prompt to connect, route across separate Chrome profiles, or invoke tools over HTTP RPC—keeping every session and cookie strictly on your own machine." data-zh="AgentLimb 由 Chrome 扩展与本地 127.0.0.1 MCP 宿主组成。复制一条提示词即可接入任意 AI 工具，支持多 Chrome 账号独立路由与毫秒级 HTTP RPC 调用，所有网页会话与数据 100% 留在本地。">AgentLimb pairs a lightweight Chrome extension with a local MCP host on 127.0.0.1. Copy one prompt to connect, route across separate Chrome profiles, or invoke tools over HTTP RPC—keeping every session and cookie strictly on your own machine.</p>
 
         <div class="hero-ctas only-en">
-          <a href="https://chromewebstore.google.com/detail/agentlimb/hldldfepjhljhbcneojddjkkodkjglof" class="btn btn-primary" target="_blank" rel="noopener">Install on Chrome Web Store</a>
-          <a href="/downloads/AgentLimb-Chrome-Extension.zip" download="AgentLimb-v0.8.2-Chrome-Extension.zip" class="btn btn-secondary">Download Offline ZIP (v0.8.2)</a>
-          <a href="https://github.com/hooosberg/AgentLimb" class="btn btn-secondary" target="_blank" rel="noopener">GitHub (BSL 1.1)</a>
+          <a href="https://chromewebstore.google.com/detail/agentlimb/hldldfepjhljhbcneojddjkkodkjglof" class="btn btn-primary btn-lg" target="_blank" rel="noopener">Install on Chrome Web Store</a>
+          <a href="/downloads/AgentLimb-Chrome-Extension.zip" download="AgentLimb-v0.8.2-Chrome-Extension.zip" class="btn btn-secondary btn-lg">Download Offline ZIP (v0.8.2)</a>
+          <a href="https://github.com/hooosberg/AgentLimb" class="btn btn-secondary btn-lg" target="_blank" rel="noopener">GitHub ★ 95+</a>
         </div>
 
         <div class="hero-ctas only-zh">
-          <a href="/downloads/AgentLimb-Chrome-Extension.zip" download="AgentLimb-v0.8.2-Chrome-Extension.zip" class="btn btn-primary">下载离线安装包 (国内直链 · v0.8.2)</a>
-          <a href="https://github.com/hooosberg/AgentLimb/releases/latest" class="btn btn-secondary" target="_blank" rel="noopener">GitHub Releases 离线包</a>
-          <a href="https://chromewebstore.google.com/detail/agentlimb/hldldfepjhljhbcneojddjkkodkjglof" class="btn btn-secondary" target="_blank" rel="noopener">Chrome 官方商店 (需科学上网)</a>
+          <a href="/downloads/AgentLimb-Chrome-Extension.zip" download="AgentLimb-v0.8.2-Chrome-Extension.zip" class="btn btn-primary btn-lg">下载离线安装包 (国内直链 · v0.8.2)</a>
+          <a href="https://chromewebstore.google.com/detail/agentlimb/hldldfepjhljhbcneojddjkkodkjglof" class="btn btn-secondary btn-lg" target="_blank" rel="noopener">Chrome 商店 (5.0 ★ 评分)</a>
+          <a href="https://github.com/hooosberg/AgentLimb" class="btn btn-secondary btn-lg" target="_blank" rel="noopener">GitHub 开源 (95+ ★)</a>
         </div>
 
         <p class="hero-meta" data-en="Works on Windows, macOS & Linux · Chromium 116+ (Chrome, Edge, Brave, Vivaldi) · Node.js 18+" data-zh="支持 Windows / macOS / Linux · Chromium 116+ 内核浏览器（Chrome / Edge / Brave）· 需 Node.js 18+">Works on Windows, macOS &amp; Linux · Chromium 116+ (Chrome, Edge, Brave, Vivaldi) · Node.js 18+</p>
+
+        <div id="compatible-agents" class="al-hero-marquee" aria-label="Compatible AI agents and MCP clients">
+          <div class="al-hero-marquee__head">
+            <span class="al-hero-marquee__badge" data-en="1-Prompt MCP Connect" data-zh="一条提示词直连">1-Prompt MCP Connect</span>
+            <span class="al-hero-marquee__label" data-en="Works seamlessly with every mainstream AI coding & agent tool" data-zh="全面兼容主流 AI 编程工具与智能体生态">Works seamlessly with every mainstream AI coding &amp; agent tool</span>
+          </div>
+          <div class="al-marquee" dir="ltr">
+            <div class="al-marquee__track">
+              <div class="al-marquee__group">
+                <div class="al-agent-item"><img src="/icons/ai-tools/claude-code.svg" alt="" width="30" height="30" class="al-agent-logo" loading="eager" decoding="async" /><span>Claude Code</span></div>
+                <div class="al-agent-item"><img src="/icons/ai-tools/openai-codex.svg" alt="" width="30" height="30" class="al-agent-logo" loading="eager" decoding="async" /><span>OpenAI Codex</span></div>
+                <div class="al-agent-item"><img src="/icons/ai-tools/cursor.svg" alt="" width="30" height="30" class="al-agent-logo" loading="eager" decoding="async" /><span>Cursor</span></div>
+                <div class="al-agent-item"><img src="/icons/ai-tools/antigravity.svg" alt="" width="30" height="30" class="al-agent-logo" loading="eager" decoding="async" /><span>Antigravity</span></div>
+                <div class="al-agent-item"><img src="/icons/ai-tools/windsurf.svg" alt="" width="30" height="30" class="al-agent-logo" loading="eager" decoding="async" /><span>Windsurf</span></div>
+                <div class="al-agent-item"><img src="/icons/ai-tools/trae.svg" alt="" width="30" height="30" class="al-agent-logo" loading="eager" decoding="async" /><span>Trae</span></div>
+                <div class="al-agent-item"><img src="/icons/ai-tools/copilot.svg" alt="" width="30" height="30" class="al-agent-logo" loading="eager" decoding="async" /><span>GitHub Copilot</span></div>
+                <div class="al-agent-item"><img src="/icons/ai-tools/gemini.svg" alt="" width="30" height="30" class="al-agent-logo" loading="eager" decoding="async" /><span>Gemini CLI</span></div>
+                <div class="al-agent-item"><img src="/icons/ai-tools/cline.svg" alt="" width="30" height="30" class="al-agent-logo" loading="eager" decoding="async" /><span>Cline</span></div>
+                <div class="al-agent-item"><img src="/icons/ai-tools/roo-code.svg" alt="" width="30" height="30" class="al-agent-logo" loading="eager" decoding="async" /><span>Roo Code</span></div>
+                <div class="al-agent-item"><img src="/icons/ai-tools/kiro.svg" alt="" width="30" height="30" class="al-agent-logo" loading="eager" decoding="async" /><span>Kiro</span></div>
+                <div class="al-agent-item"><img src="/icons/ai-tools/opencode.svg" alt="" width="30" height="30" class="al-agent-logo" loading="eager" decoding="async" /><span>OpenCode</span></div>
+                <div class="al-agent-item"><img src="/icons/ai-tools/goose.svg" alt="" width="30" height="30" class="al-agent-logo" loading="eager" decoding="async" /><span>Goose</span></div>
+              </div>
+              <div class="al-marquee__group" aria-hidden="true">
+                <div class="al-agent-item"><img src="/icons/ai-tools/claude-code.svg" alt="" width="30" height="30" class="al-agent-logo" loading="eager" decoding="async" /><span>Claude Code</span></div>
+                <div class="al-agent-item"><img src="/icons/ai-tools/openai-codex.svg" alt="" width="30" height="30" class="al-agent-logo" loading="eager" decoding="async" /><span>OpenAI Codex</span></div>
+                <div class="al-agent-item"><img src="/icons/ai-tools/cursor.svg" alt="" width="30" height="30" class="al-agent-logo" loading="eager" decoding="async" /><span>Cursor</span></div>
+                <div class="al-agent-item"><img src="/icons/ai-tools/antigravity.svg" alt="" width="30" height="30" class="al-agent-logo" loading="eager" decoding="async" /><span>Antigravity</span></div>
+                <div class="al-agent-item"><img src="/icons/ai-tools/windsurf.svg" alt="" width="30" height="30" class="al-agent-logo" loading="eager" decoding="async" /><span>Windsurf</span></div>
+                <div class="al-agent-item"><img src="/icons/ai-tools/trae.svg" alt="" width="30" height="30" class="al-agent-logo" loading="eager" decoding="async" /><span>Trae</span></div>
+                <div class="al-agent-item"><img src="/icons/ai-tools/copilot.svg" alt="" width="30" height="30" class="al-agent-logo" loading="eager" decoding="async" /><span>GitHub Copilot</span></div>
+                <div class="al-agent-item"><img src="/icons/ai-tools/gemini.svg" alt="" width="30" height="30" class="al-agent-logo" loading="eager" decoding="async" /><span>Gemini CLI</span></div>
+                <div class="al-agent-item"><img src="/icons/ai-tools/cline.svg" alt="" width="30" height="30" class="al-agent-logo" loading="eager" decoding="async" /><span>Cline</span></div>
+                <div class="al-agent-item"><img src="/icons/ai-tools/roo-code.svg" alt="" width="30" height="30" class="al-agent-logo" loading="eager" decoding="async" /><span>Roo Code</span></div>
+                <div class="al-agent-item"><img src="/icons/ai-tools/kiro.svg" alt="" width="30" height="30" class="al-agent-logo" loading="eager" decoding="async" /><span>Kiro</span></div>
+                <div class="al-agent-item"><img src="/icons/ai-tools/opencode.svg" alt="" width="30" height="30" class="al-agent-logo" loading="eager" decoding="async" /><span>OpenCode</span></div>
+                <div class="al-agent-item"><img src="/icons/ai-tools/goose.svg" alt="" width="30" height="30" class="al-agent-logo" loading="eager" decoding="async" /><span>Goose</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
 
         <div class="hero-terminal" aria-label="3-step quickstart">
           <div class="terminal-bar">
@@ -86,7 +203,7 @@
             <div class="step-card">
               <div class="step-num">Step 02</div>
               <h3 class="step-title" data-en="Copy Onboarding Prompt" data-zh="复制一条接入提示词">Copy Onboarding Prompt</h3>
-              <p class="step-desc" data-en="Paste the built-in setup prompt into Claude Code, Codex, Cursor, or WorkBuddy. Your AI installs ~/.agentlimb automatically." data-zh="将侧边栏提示词发给 Claude Code、Codex、Cursor 或腾讯 WorkBuddy，AI 会自动部署 ~/.agentlimb 并配置 MCP。">Paste the built-in setup prompt into Claude Code, Codex, Cursor, or WorkBuddy. Your AI installs ~/.agentlimb automatically.</p>
+              <p class="step-desc" data-en="Paste the built-in setup prompt into Claude Code, Codex, Cursor, Antigravity, or WorkBuddy. Your AI installs ~/.agentlimb automatically." data-zh="将侧边栏提示词发给 Claude Code、Codex、Cursor、Antigravity 或腾讯 WorkBuddy，AI 自动部署 ~/.agentlimb 并配置 MCP。">Paste the built-in setup prompt into Claude Code, Codex, Cursor, Antigravity, or WorkBuddy. Your AI installs ~/.agentlimb automatically.</p>
             </div>
             <div class="step-card">
               <div class="step-num">Step 03</div>
@@ -130,20 +247,48 @@
             <p data-en="Structured accessibility tree refs, batch steps, and the side-panel say window stay strictly on 127.0.0.1. Full source code is auditable on GitHub and free for personal use." data-zh="通过可读性极强的网页无障碍树 ref 定位元素，所有页面状态严格留在 127.0.0.1 本机；GitHub 全量代码公开可审计，个人学习与效率办公永久免费。">Structured accessibility tree refs, batch steps, and the side-panel say window stay strictly on 127.0.0.1. Full source code is auditable on GitHub and free for personal use.</p>
           </article>
         </div>
+      </div>
+    </section>
 
-        <div class="agents-row" aria-label="Compatible MCP clients">
-          <span class="agent-pill">Claude Code</span>
-          <span class="agent-pill">OpenAI Codex</span>
-          <span class="agent-pill">Cursor</span>
-          <span class="agent-pill">Windsurf</span>
-          <span class="agent-pill">Trae</span>
-          <span class="agent-pill">Tencent WorkBuddy</span>
-          <span class="agent-pill">Any Standard MCP Client</span>
+    <section id="leantake-spotlight" class="section section-subtle">
+      <div class="container">
+        <div class="al-spotlight">
+          <div class="al-spotlight__copy">
+            <span class="al-spotlight__kicker" data-en="BUILT BY THE SAME STUDIO · MACOS FLAGSHIP" data-zh="同工作室旗舰搭档 · MAC 录屏导播神器">BUILT BY THE SAME STUDIO · MACOS FLAGSHIP</span>
+            <h2 class="al-spotlight__title" data-en="Record Your AI Demos with LeanTake" data-zh="用 LeanTake 恰录，录下你的 AI 实战演示与教程">Record Your AI Demos with LeanTake</h2>
+            <p class="al-spotlight__desc" data-en="AgentLimb is 100% free because we build focused indie tools you actually love. Need to record crisp software demos, tutorials, or live Zoom/Meet walkthroughs on Mac? Try LeanTake—our 4.2 MB native Swift screen recorder with zero export wait and a free virtual camera." data-zh="AgentLimb 坚持 100% 免费开源。如果你在 Mac 上需要录制清晰的 AI 演示、课程视频或带特效开会，欢迎试试我们同款克制风格的旗舰工具——LeanTake 恰录：仅 4.2 MB 原生 Swift 打造，零导出等待，自带免费虚拟摄像头。">AgentLimb is 100% free because we build focused indie tools you actually love. Need to record crisp software demos, tutorials, or live Zoom/Meet walkthroughs on Mac? Try LeanTake—our 4.2 MB native Swift screen recorder with zero export wait and a free virtual camera.</p>
+
+            <div class="al-spotlight__pills">
+              <span class="al-pill" data-en="4.2 MB Native Swift" data-zh="4.2 MB 原生轻量">4.2 MB Native Swift</span>
+              <span class="al-pill" data-en="Free Virtual Camera (Zoom / Meet / OBS)" data-zh="免费虚拟摄像头 (腾讯会议/Zoom/OBS)">Free Virtual Camera (Zoom / Meet / OBS)</span>
+              <span class="al-pill" data-en="Zero Export Wait" data-zh="零导出等待">Zero Export Wait</span>
+              <span class="al-pill" data-en="Live Pen & Magnifier" data-zh="实时画笔与放大镜">Live Pen &amp; Magnifier</span>
+              <span class="al-pill" data-en="3D Cat Paw Cursor" data-zh="3D 猫爪光标">3D Cat Paw Cursor</span>
+              <span class="al-pill" data-en="Pause & Resume" data-zh="录制暂停续录">Pause &amp; Resume</span>
+              <span class="al-pill" data-en="Invisible Teleprompter" data-zh="隐形提词器">Invisible Teleprompter</span>
+            </div>
+
+            <div class="card-actions">
+              <a href="https://leantake.hooosberg.com/" data-href-en="https://leantake.hooosberg.com/" data-href-zh="https://leantake.hooosberg.com/zh" class="btn btn-primary" target="_blank" rel="noopener" data-en="Explore LeanTake Free ↗" data-zh="免费下载 LeanTake 恰录 ↗">Explore LeanTake Free ↗</a>
+              <a href="https://leantake.hooosberg.com/pricing" data-href-en="https://leantake.hooosberg.com/pricing" data-href-zh="https://leantake.hooosberg.com/zh/pricing" class="btn btn-secondary" target="_blank" rel="noopener" data-en="Free + $14.99 Pro Lifetime" data-zh="基础免费 · Pro 一次买断">Free + $14.99 Pro Lifetime</a>
+            </div>
+          </div>
+
+          <a href="https://leantake.hooosberg.com/" data-href-en="https://leantake.hooosberg.com/" data-href-zh="https://leantake.hooosberg.com/zh" target="_blank" rel="noopener" class="al-spotlight__media" aria-label="LeanTake macOS Screen Recorder preview">
+            <img
+              src="https://leantake.hooosberg.com/leantake/en/01.jpg"
+              data-src-en="https://leantake.hooosberg.com/leantake/en/01.jpg"
+              data-src-zh="https://leantake.hooosberg.com/leantake/zh/01.jpg"
+              alt="LeanTake — 4.2 MB Native Mac Screen Recorder & Free Virtual Camera"
+              loading="lazy"
+              decoding="async"
+            />
+          </a>
         </div>
       </div>
     </section>
 
-    <section id="setup" class="section section-subtle">
+    <section id="setup" class="section">
       <div class="container">
         <div class="section-head">
           <h2 data-en="Installation & Pre-Flight Notes" data-zh="安装前置检查与避坑提示">Installation &amp; Pre-Flight Notes</h2>
@@ -165,11 +310,11 @@
       </div>
     </section>
 
-    <section id="courses" class="section only-zh">
+    <section id="courses" class="section section-subtle only-zh">
       <div class="container">
         <div class="section-head">
-          <h2>不会写单站 SOP？跟着《浏览器 AI 自动化实战课》直接跑通</h2>
-          <p>插件只是“双手”，配套的「单网站 SOP + 总流程 + Log 日志」管理模板才是让 AI 稳定干活的大脑。</p>
+          <h2>不会写单站 SOP？看湖森堡个人博客与《浏览器 AI 自动化实战课》</h2>
+          <p>插件只是“双手”，配套的「单网站 SOP + 总流程 + Log 日志」管理模板与博客免费实战拆解，才是让 AI 稳定干活的大脑。</p>
         </div>
 
         <div class="grid-2">
@@ -184,49 +329,71 @@
             </ul>
             <div class="card-actions">
               <a href="https://www.bilibili.com/cheese/play/ss198797202" class="btn btn-primary" target="_blank" rel="noopener">前往 B 站立即学</a>
-              <a href="https://hooosberg.com/apps/agentlimb/" class="btn btn-secondary" target="_blank" rel="noopener">查看完整图文说明</a>
+              <a href="https://hooosberg.com/apps/agentlimb/" class="btn btn-secondary" target="_blank" rel="noopener">查看博客图文详情</a>
             </div>
           </article>
 
           <article class="card">
-            <span class="card-kicker">体系化进阶 · 湖森堡课程矩阵</span>
-            <h3>《AI 办公实战三门课程合集》与免费教程库</h3>
-            <div class="price-line">¥549 <span class="price-sub">入门入门 + 管理岗 + 浏览器自动化三课打包</span></div>
+            <span class="card-kicker">免费实战笔记 · 湖森堡个人博客主站</span>
+            <h3>湖森堡个人博客（240+ 篇实战拆解）&amp; 三课合集</h3>
+            <div class="price-line">免费博客 <span class="price-sub">含 AI 办公三课合集 ¥549</span></div>
             <ul class="clean-list">
+              <li>收录每期 AI 自动化、Antigravity / Claude Code / Codex 实操避坑与完整提示词存档</li>
               <li>一站式打通 AI 办公通识、企业管理报表汇报与浏览器全自动流程复用</li>
-              <li>搭配湖森堡个人博客每期免费视频图文拆解与提示词存档</li>
-              <li>适合打工人提效、电商/政采专员、一人公司与新媒体运营</li>
+              <li>持续更新 20+ 款独立开发 Mac/iOS 工具的幕后工程日记与更新日志</li>
             </ul>
             <div class="card-actions">
-              <a href="https://hooosberg.com/courses/" class="btn btn-primary" target="_blank" rel="noopener">查看全部系统课程</a>
-              <a href="https://hooosberg.com/blog/" class="btn btn-secondary" target="_blank" rel="noopener">浏览免费实战博客</a>
+              <a href="https://hooosberg.com/blog/" class="btn btn-primary" target="_blank" rel="noopener">逛逛个人博客 ↗</a>
+              <a href="https://hooosberg.com/courses/" class="btn btn-secondary" target="_blank" rel="noopener">查看全部系统课程</a>
             </div>
           </article>
         </div>
       </div>
     </section>
 
-    <section id="ecosystem" class="section section-subtle">
+    <section id="blog-hub" class="section section-subtle only-en">
       <div class="container">
         <div class="section-head">
-          <h2 data-en="More Local-First Apps by Hooosberg Studio" data-zh="湖森堡（Hooosberg）全系独立工具矩阵">More Local-First Apps by Hooosberg Studio</h2>
-          <p data-en="Focused, privacy-first software built for creators, developers, and everyday Mac & iOS users." data-zh="从屏幕录制、端侧笔记到 3D 旅迹成片与东方水墨益智游戏——全部坚持本地优先、极简克制。">Focused, privacy-first software built for creators, developers, and everyday Mac &amp; iOS users.</p>
+          <h2>Engineering Notes, MCP Workflows &amp; Indie Dev Blog</h2>
+          <p>Read 240+ hands-on essays on browser automation, AI agent harnesses, and shipping lean native apps at Hooosberg Studio.</p>
         </div>
 
         <div class="grid-2">
           <article class="card card-featured">
-            <span class="card-kicker" data-en="macOS Screen Studio" data-zh="macOS 录屏效率神器">macOS Screen Studio</span>
-            <h3 data-en="LeanTake — 4.1 MB Native Mac Screen Recorder" data-zh="LeanTake 恰录 — 4.1 MB 原生 Mac 录屏导播">LeanTake — 4.1 MB Native Mac Screen Recorder</h3>
-            <p data-en="Record sharp tutorials with zero export wait, 3D paw cursor highlights, live drawing annotations, and an invisible floating teleprompter. Free 1080p capture, optional Pro lifetime." data-zh="零导出等待、3D 猫爪光标高亮、屏幕实时画笔放大镜与录制隐形提词器。基础 1080p 免费即用，支持一次买断 Pro。">Record sharp tutorials with zero export wait, 3D paw cursor highlights, live drawing annotations, and an invisible floating teleprompter. Free 1080p capture, optional Pro lifetime.</p>
+            <span class="card-kicker">Hooosberg Engineering Blog</span>
+            <h3>Practical MCP Guides, AI Benchmarks &amp; Build Logs</h3>
+            <p>Deep-dive tutorials on pairing AgentLimb with Claude Code, Codex, and Antigravity, token-saving harness setups, and real indie software architecture notes.</p>
             <div class="card-actions">
-              <a href="https://leantake.hooosberg.com/" data-href-en="https://leantake.hooosberg.com/" data-href-zh="https://leantake.hooosberg.com/zh" class="btn btn-primary" target="_blank" rel="noopener" data-en="Explore LeanTake" data-zh="了解 LeanTake 恰录">Explore LeanTake</a>
+              <a href="https://hooosberg.com/en/blog/" class="btn btn-primary" target="_blank" rel="noopener">Read the Blog ↗</a>
+              <a href="https://hooosberg.com/en/apps/agentlimb/" class="btn btn-secondary" target="_blank" rel="noopener">AgentLimb Full Docs</a>
             </div>
           </article>
 
           <article class="card">
+            <span class="card-kicker">Hooosberg Studio Hub</span>
+            <h3>Explore 20+ Local-First Mac, iOS &amp; Web Tools</h3>
+            <p>Every tool we ship follows the same philosophy: small binaries, zero bloat, local-first privacy, and honest pricing without dark-pattern subscriptions.</p>
+            <div class="card-actions">
+              <a href="https://hooosberg.com/en/" class="btn btn-primary" target="_blank" rel="noopener">Visit hooosberg.com ↗</a>
+              <a href="https://www.youtube.com/@HooosbergAI" class="btn btn-secondary" target="_blank" rel="noopener">YouTube Channel</a>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="ecosystem" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2 data-en="More Local-First Apps by Hooosberg Studio" data-zh="湖森堡（Hooosberg）全系独立工具矩阵">More Local-First Apps by Hooosberg Studio</h2>
+          <p data-en="Focused, privacy-first software built for creators, developers, and everyday Mac & iOS users." data-zh="从端侧笔记、3D 旅迹成片到东方水墨益智游戏——全部坚持本地优先、极简克制。">Focused, privacy-first software built for creators, developers, and everyday Mac &amp; iOS users.</p>
+        </div>
+
+        <div class="grid-3">
+          <article class="card">
             <span class="card-kicker" data-en="Offline AI Notes · macOS & iOS" data-zh="端侧 AI 笔记 · Mac & iOS">Offline AI Notes · macOS &amp; iOS</span>
-            <h3 data-en="WitNote — Local-First AI Markdown Notes" data-zh="WitNote 智记 — 纯本地离线 AI 笔记与语音速记">WitNote — Local-First AI Markdown Notes</h3>
-            <p data-en="Clean plain-text Markdown workspace with on-device speech-to-text and local LLM assistance. Your notes never leave your disk." data-zh="清爽的本地 Markdown 工作区，集成端侧本地语音转写与离线 AI 辅助整理，笔记 100% 存在本地硬盘。">Clean plain-text Markdown workspace with on-device speech-to-text and local LLM assistance. Your notes never leave your disk.</p>
+            <h3 data-en="WitNote — Local-First AI Notes" data-zh="WitNote 智记 — 纯本地离线 AI 笔记">WitNote — Local-First AI Notes</h3>
+            <p data-en="Clean plain-text Markdown workspace with on-device speech-to-text and local LLM assistance. Your notes never leave your disk." data-zh="清爽的本地 Markdown 工作区，集成端侧语音转写与离线 AI 整理，笔记 100% 存在本地硬盘。">Clean plain-text Markdown workspace with on-device speech-to-text and local LLM assistance. Your notes never leave your disk.</p>
             <div class="card-actions">
               <a href="https://hooosberg.com/en/apps/witnote/" data-href-en="https://hooosberg.com/en/apps/witnote/" data-href-zh="https://hooosberg.com/apps/witnote/" class="btn btn-secondary" target="_blank" rel="noopener" data-en="Explore WitNote" data-zh="了解 WitNote 智记">Explore WitNote</a>
             </div>
@@ -234,7 +401,7 @@
 
           <article class="card">
             <span class="card-kicker" data-en="3D Travel Video · iOS & macOS" data-zh="3D 地图旅迹视频 · iOS & Mac">3D Travel Video · iOS &amp; macOS</span>
-            <h3 data-en="TrekReel — 3D Map Video Maker" data-zh="TrekReel 旅迹成片 — 3D 地图轨迹视频生成器">TrekReel — 3D Map Video Maker</h3>
+            <h3 data-en="TrekReel — 3D Map Video Maker" data-zh="TrekReel 旅迹成片 — 3D 轨迹电影">TrekReel — 3D Map Video Maker</h3>
             <p data-en="Turn GPX routes, road trips, and flight itineraries into smooth 3D terrain flyover videos for travel vlogs and storytelling." data-zh="把旅行路线、自驾轨迹和航班行程一键生成电影感 3D 地形飞越动画视频，适合旅行 Vlog 与地理叙事。">Turn GPX routes, road trips, and flight itineraries into smooth 3D terrain flyover videos for travel vlogs and storytelling.</p>
             <div class="card-actions">
               <a href="https://trekreel.hooosberg.com/" class="btn btn-secondary" target="_blank" rel="noopener" data-en="Explore TrekReel" data-zh="了解 TrekReel 旅迹成片">Explore TrekReel</a>
@@ -243,20 +410,54 @@
 
           <article class="card">
             <span class="card-kicker" data-en="Zen Board Games · App Store" data-zh="东方水墨益智矩阵 · App Store">Zen Board Games · App Store</span>
-            <h3 data-en="Sumi Mahjong & Ink-Wash Puzzles" data-zh="Sumi 墨韵四川麻将与水墨益智系列">Sumi Mahjong &amp; Ink-Wash Puzzles</h3>
+            <h3 data-en="Sumi Mahjong & Ink Puzzles" data-zh="Sumi 墨韵四川麻将与水墨益智">Sumi Mahjong &amp; Ink Puzzles</h3>
             <p data-en="Hand-crafted ink-wash Sichuan Mahjong Solitaire, Block Puzzle, FreeCell, and Klondike designed for calm daily brain training." data-zh="融合传统水墨美学与护眼配色的单机四川麻将消消乐与经典纸牌合集，离线可玩、清净益智。">Hand-crafted ink-wash Sichuan Mahjong Solitaire, Block Puzzle, FreeCell, and Klondike designed for calm daily brain training.</p>
             <div class="card-actions">
               <a href="https://sumimahjong.hooosberg.com/" class="btn btn-secondary" target="_blank" rel="noopener" data-en="Explore Sumi Mahjong" data-zh="了解 Sumi 墨韵系列">Explore Sumi Mahjong</a>
             </div>
           </article>
         </div>
+      </div>
+    </section>
 
-        <div class="notice-box" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;">
-          <div>
-            <strong data-en="Looking for full changelogs, engineering notes, and 20+ indie apps?" data-zh="想看 AgentLimb 更新日记、全部 20+ 款软件与免费图文教程？">Looking for full changelogs, engineering notes, and 20+ indie apps?</strong>
-            <span data-en=" Visit the central Hooosberg Studio hub." data-zh=" 欢迎前往湖森堡工作室主站博客，与本站互相连通。"> Visit the central Hooosberg Studio hub.</span>
+    <section id="faq" class="section section-subtle">
+      <div class="container al-faq-wrap">
+        <div class="section-head">
+          <h2 data-en="Frequently Asked Questions" data-zh="常见问题">Frequently Asked Questions</h2>
+          <p data-en="Quick answers about privacy, supported AI clients, and local MCP setup." data-zh="关于隐私安全、兼容的 AI 工具与本地 MCP 接入的快速解答。">Quick answers about privacy, supported AI clients, and local MCP setup.</p>
+        </div>
+
+        <div class="al-faq-list">
+          <details class="al-faq-item" open>
+            <summary data-en="Is AgentLimb really 100% free and local?" data-zh="AgentLimb 真的 100% 免费且纯本地运行吗？">Is AgentLimb really 100% free and local?</summary>
+            <p data-en="Yes. AgentLimb is free for personal use and auditable on GitHub under BSL 1.1. The Chrome extension only connects to your own local MCP host on 127.0.0.1—no cloud servers, no telemetry, and no cookie uploads." data-zh="是的。AgentLimb 个人使用完全免费，源码基于 BSL 1.1 公开在 GitHub 可审计。扩展仅通过本机 127.0.0.1 与本地 MCP 宿主通信，不经过任何云端服务器，不上传 Cookie 或浏览记录。">Yes. AgentLimb is free for personal use and auditable on GitHub under BSL 1.1. The Chrome extension only connects to your own local MCP host on 127.0.0.1—no cloud servers, no telemetry, and no cookie uploads.</p>
+          </details>
+
+          <details class="al-faq-item">
+            <summary data-en="How is it different from Playwright or headless browser MCPs?" data-zh="它和 Playwright 或无头浏览器 MCP 有什么区别？">How is it different from Playwright or headless browser MCPs?</summary>
+            <p data-en="Headless browsers launch an empty Chrome instance with none of your logins and trigger bot checks constantly. AgentLimb drives background tabs inside your real signed-in Chrome profiles without stealing mouse focus." data-zh="无头浏览器启动的是空白环境，没有登录态且极易触发风控拦截。AgentLimb 直接在你日常已登录的真实 Chrome Profile 后台橙色标签组里干活，既复用登录态又不抢鼠标焦点。">Headless browsers launch an empty Chrome instance with none of your logins and trigger bot checks constantly. AgentLimb drives background tabs inside your real signed-in Chrome profiles without stealing mouse focus.</p>
+          </details>
+
+          <details class="al-faq-item">
+            <summary data-en="Can I control multiple Chrome profiles at the same time?" data-zh="可以同时控制多个不同的 Chrome 账号窗口吗？">Can I control multiple Chrome profiles at the same time?</summary>
+            <p data-en="Yes. Install AgentLimb in each Chrome profile you want to automate, give each profile a label in the side panel, and pass the browser parameter on any MCP tool call to route accurately without mixing accounts." data-zh="可以。在每个需要自动化的 Chrome Profile 中装上 AgentLimb 并在侧栏命名标签，AI 调用工具时传入 browser 参数即可精准路由到对应窗口，彻底避免串号。">Yes. Install AgentLimb in each Chrome profile you want to automate, give each profile a label in the side panel, and pass the browser parameter on any MCP tool call to route accurately without mixing accounts.</p>
+          </details>
+
+          <details class="al-faq-item">
+            <summary data-en="How can I support the developer?" data-zh="如何支持作者持续维护？">How can I support the developer?</summary>
+            <p data-en="Star AgentLimb on GitHub, leave a rating on the Chrome Web Store, or check out our flagship macOS screen recorder LeanTake and engineering blog at hooosberg.com!" data-zh="欢迎在 GitHub 点亮 Star、在 Chrome 商店留下好评，或体验我们同工作室打造的 LeanTake 恰录 Mac 录屏软件，也可以逛逛 hooosberg.com 个人博客与 B 站实战课！">Star AgentLimb on GitHub, leave a rating on the Chrome Web Store, or check out our flagship macOS screen recorder LeanTake and engineering blog at hooosberg.com!</p>
+          </details>
+        </div>
+
+        <div class="al-closer">
+          <div class="al-closer__text">
+            <h3 data-en="Done wiring up your AI agent? Explore what else we build." data-zh="装好 AgentLimb 之后，欢迎顺手逛逛我们的旗舰录屏工具与博客">Done wiring up your AI agent? Explore what else we build.</h3>
+            <p data-en="Record sharp product demos in 4.2 MB with LeanTake, or read 240+ practical AI automation notes on Hooosberg Blog." data-zh="用 4.2 MB 原生 Mac 录屏神器 LeanTake 恰录录制演示视频，或在湖森堡博客阅读 240+ 篇 AI 自动化实战拆解。">Record sharp product demos in 4.2 MB with LeanTake, or read 240+ practical AI automation notes on Hooosberg Blog.</p>
           </div>
-          <a href="https://hooosberg.com/en/" data-href-en="https://hooosberg.com/en/" data-href-zh="https://hooosberg.com/" class="btn btn-secondary" target="_blank" rel="noopener" data-en="Visit hooosberg.com ↗" data-zh="前往 hooosberg.com 主站 ↗">Visit hooosberg.com ↗</a>
+          <div class="al-closer__actions">
+            <a href="https://leantake.hooosberg.com/" data-href-en="https://leantake.hooosberg.com/" data-href-zh="https://leantake.hooosberg.com/zh" target="_blank" rel="noopener" class="btn btn-primary" data-en="Try LeanTake Free ↗" data-zh="免费体验 LeanTake 恰录 ↗">Try LeanTake Free ↗</a>
+            <a href="https://hooosberg.com/en/blog/" data-href-en="https://hooosberg.com/en/blog/" data-href-zh="https://hooosberg.com/blog/" target="_blank" rel="noopener" class="btn btn-secondary" data-en="Read Hooosberg Blog ↗" data-zh="逛逛个人博客 ↗">Read Hooosberg Blog ↗</a>
+          </div>
         </div>
       </div>
     </section>
@@ -269,24 +470,24 @@
           <img src="/icons/icon128.png" alt="AgentLimb" width="22" height="22" class="brand-icon" />
           <span>AgentLimb</span>
         </div>
-        <p class="footer-meta" data-en="Free & Open-Source Local MCP Browser Bridge." data-zh="免费开源的本地 MCP 浏览器控制扩展。">Free &amp; Open-Source Local MCP Browser Bridge.</p>
+        <p class="footer-meta" data-en="Free & Open-Source Local MCP Browser Bridge · 5.0★ CWS · 95+ GitHub Stars." data-zh="免费开源的本地 MCP 浏览器控制扩展 · Chrome 5.0★ · GitHub 95+ ★。">Free &amp; Open-Source Local MCP Browser Bridge · 5.0★ CWS · 95+ GitHub Stars.</p>
         <p class="footer-meta">© 2026 Yuanbo Hu (trading as hooosberg). BSL 1.1.</p>
       </div>
 
       <div class="footer-col">
         <h4 data-en="AgentLimb" data-zh="插件入口">AgentLimb</h4>
         <ul>
-          <li><a href="https://chromewebstore.google.com/detail/agentlimb/hldldfepjhljhbcneojddjkkodkjglof" target="_blank" rel="noopener" data-en="Chrome Web Store" data-zh="Chrome 官方商店">Chrome Web Store</a></li>
-          <li><a href="https://github.com/hooosberg/AgentLimb" target="_blank" rel="noopener">GitHub</a></li>
+          <li><a href="https://chromewebstore.google.com/detail/agentlimb/hldldfepjhljhbcneojddjkkodkjglof" target="_blank" rel="noopener" data-en="Chrome Web Store (5.0★)" data-zh="Chrome 官方商店 (5.0★)">Chrome Web Store (5.0★)</a></li>
+          <li><a href="https://github.com/hooosberg/AgentLimb" target="_blank" rel="noopener">GitHub (95+ ★)</a></li>
           <li><a href="https://github.com/hooosberg/AgentLimb/releases/latest" target="_blank" rel="noopener" data-en="Offline Releases" data-zh="离线压缩包">Offline Releases</a></li>
-          <li><a href="https://hooosberg.com/en/apps/agentlimb/" data-href-en="https://hooosberg.com/en/apps/agentlimb/" data-href-zh="https://hooosberg.com/apps/agentlimb/" target="_blank" rel="noopener" data-en="Hooosberg App Page" data-zh="博客产品详情页">Hooosberg App Page</a></li>
+          <li><a href="https://hooosberg.com/en/blog/" data-href-en="https://hooosberg.com/en/blog/" data-href-zh="https://hooosberg.com/blog/" target="_blank" rel="noopener" data-en="Hooosberg Blog" data-zh="湖森堡个人博客">Hooosberg Blog</a></li>
         </ul>
       </div>
 
       <div class="footer-col">
         <h4 data-en="Hooosberg Apps" data-zh="旗下产品矩阵">Hooosberg Apps</h4>
         <ul>
-          <li><a href="https://leantake.hooosberg.com/" data-href-en="https://leantake.hooosberg.com/" data-href-zh="https://leantake.hooosberg.com/zh" target="_blank" rel="noopener" data-en="LeanTake (Mac Recorder)" data-zh="LeanTake 恰录">LeanTake (Mac Recorder)</a></li>
+          <li><a href="https://leantake.hooosberg.com/" data-href-en="https://leantake.hooosberg.com/" data-href-zh="https://leantake.hooosberg.com/zh" target="_blank" rel="noopener" data-en="LeanTake (4.2 MB Mac Recorder)" data-zh="LeanTake 恰录 (4.2 MB Mac 录屏)">LeanTake (4.2 MB Mac Recorder)</a></li>
           <li><a href="https://hooosberg.com/en/apps/witnote/" data-href-en="https://hooosberg.com/en/apps/witnote/" data-href-zh="https://hooosberg.com/apps/witnote/" target="_blank" rel="noopener" data-en="WitNote (AI Notes)" data-zh="WitNote 智记">WitNote (AI Notes)</a></li>
           <li><a href="https://trekreel.hooosberg.com/" target="_blank" rel="noopener" data-en="TrekReel (3D Map Video)" data-zh="TrekReel 旅迹成片">TrekReel (3D Map Video)</a></li>
           <li><a href="https://sumimahjong.hooosberg.com/" target="_blank" rel="noopener" data-en="Sumi Mahjong" data-zh="Sumi 墨韵麻将">Sumi Mahjong</a></li>
