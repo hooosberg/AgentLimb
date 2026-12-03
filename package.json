@@ -1,7 +1,7 @@
 {
   "name": "agentlimb",
-  "version": "0.8.2",
-  "agentlimbBuild": "l22",
+  "version": "0.9.0",
+  "agentlimbBuild": "l23",
   "private": true,
   "type": "module",
   "engines": {

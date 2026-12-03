@@ -17,14 +17,65 @@
 
 import { createServer } from 'node:http';
 import { homedir } from 'node:os';
-import { join } from 'node:path';
-import { mkdirSync, readFileSync, writeFileSync, existsSync, renameSync, rmSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { mkdirSync, readFileSync, writeFileSync, existsSync, renameSync, rmSync, statSync } from 'node:fs';
 import { randomUUID, createHash } from 'node:crypto';
 
 import { BRIDGE_HOST, HOME_DIR_NAME, APP_VERSION, APP_BUILD, WIRE, resolveBridgePorts } from '../kernel/shared/constants.js';
 
 export function agentlimbHome() {
   return join(process.env.HOME || process.env.USERPROFILE || homedir(), HOME_DIR_NAME);
+}
+
+/**
+ * Resolve and verify local file paths for `upload_file` on the host before
+ * forwarding to the browser extension (which calls CDP DOM.setFileInputFiles).
+ * Supports macOS/Linux/Windows paths, `~/` & `~\`, `%USERPROFILE%`, and `file://` URLs.
+ */
+export function normalizeUploadFiles(input) {
+  const list = typeof input === 'string' ? [input] : input;
+  if (!Array.isArray(list) || list.length === 0) {
+    throw new Error('upload_file requires a non-empty files array of local file paths');
+  }
+  const home = process.env.HOME || process.env.USERPROFILE || homedir();
+  return list.map((raw) => {
+    if (typeof raw !== 'string' || !raw.trim()) {
+      throw new Error('upload_file: every file path must be a non-empty string');
+    }
+    let candidate = raw.trim();
+    if (
+      candidate.length >= 2
+      && ((candidate.startsWith('"') && candidate.endsWith('"')) || (candidate.startsWith("'") && candidate.endsWith("'")))
+    ) {
+      candidate = candidate.slice(1, -1).trim();
+    }
+    if (/^file:\/\//i.test(candidate)) {
+      try {
+        candidate = fileURLToPath(candidate);
+      } catch (_) {
+        throw new Error(`upload_file: invalid file URL: ${candidate}`);
+      }
+    }
+    let expanded = candidate;
+    if (/^~([\\/]|$)/.test(expanded)) {
+      expanded = join(home, expanded.slice(2));
+    } else if (/^%USERPROFILE%([\\/]|$)/i.test(expanded)) {
+      const rest = expanded.slice('%USERPROFILE%'.length).replace(/^[\\/]+/, '');
+      expanded = join(home, rest);
+    }
+    const abs = resolve(expanded);
+    let st;
+    try {
+      st = statSync(abs);
+    } catch (_) {
+      throw new Error(`upload_file: file not found: ${abs}`);
+    }
+    if (!st.isFile()) {
+      throw new Error(`upload_file: path is not a regular file: ${abs}`);
+    }
+    return abs;
+  });
 }
 
 function readJson(file, fallback) {
@@ -165,24 +216,37 @@ export function createBridge({ clientId, clientName = 'AI Agent', clientKind = '
     const authorized = connection?.granted === true;
     const browsers = listBrowsers();
     const grantedBrowsers = browsers.filter((b) => b.authorized);
+    const hostVersion = `${APP_VERSION}-${APP_BUILD}`;
+    const reportedExtensionVersion = connection?.extensionVersion || null;
+    const extensionVersion = reportedExtensionVersion || hostVersion;
+    const versionMismatch = Boolean(reportedExtensionVersion && reportedExtensionVersion !== hostVersion);
+    let note;
+    if (authorized) {
+      const baseNote = grantedBrowsers.length > 1
+        ? `Multiple Chrome profiles are connected (${grantedBrowsers.map((b) => `${b.label} [${b.id}]`).join(', ')}). Pass the "browser" argument on tool calls to target a specific profile, or ask the user which browser to operate if their request is ambiguous.`
+        : 'You are connected and authorized. Trust persists across restarts, so nothing needs to be re-paired, restarted or approved. Tell the user "Connected" and start the task.';
+      note = versionMismatch
+        ? `${baseNote} Version mismatch detected: Chrome extension is ${reportedExtensionVersion} while local MCP host is ${hostVersion}. Re-run \`node bin/agentlimb.mjs install\` from the extension folder and reload/restart your MCP server so new tools match.`
+        : baseNote;
+    } else if (connection) {
+      note = 'A browser is connected but has not authorized this AI yet. Ask the user to click the copy-prompt button in the AgentLimb side panel, then retry. Do not change the MCP config or restart.';
+    } else {
+      note = 'No browser is connected. Keep Chrome running with the AgentLimb extension enabled and open its side panel once, then retry.';
+    }
     return {
       connected: connection != null,
       authorized,
       browser: connection ? 'Chrome (AgentLimb extension)' : null,
       activeBrowserProfile: connection?.browser || null,
       ...(browsers.length > 1 ? { browsers } : {}),
-      extensionVersion: `${APP_VERSION}-${APP_BUILD}`,
+      hostVersion,
+      extensionVersion,
+      versionMismatch,
       client: effectiveClientName,
       paired: isPaired(),
       pairedAt: pairedAtCache,
       bridgePort: port,
-      note: authorized
-        ? (grantedBrowsers.length > 1
-          ? `Multiple Chrome profiles are connected (${grantedBrowsers.map((b) => `${b.label} [${b.id}]`).join(', ')}). Pass the "browser" argument on tool calls to target a specific profile, or ask the user which browser to operate if their request is ambiguous.`
-          : 'You are connected and authorized. Trust persists across restarts, so nothing needs to be re-paired, restarted or approved. Tell the user "Connected" and start the task.')
-        : connection
-          ? 'A browser is connected but has not authorized this AI yet. Ask the user to click the copy-prompt button in the AgentLimb side panel, then retry. Do not change the MCP config or restart.'
-          : 'No browser is connected. Keep Chrome running with the AgentLimb extension enabled and open its side panel once, then retry.',
+      note,
     };
   }
 
@@ -294,14 +358,18 @@ export function createBridge({ clientId, clientName = 'AI Agent', clientKind = '
       res.write('retry: 2000\n\n');
       const id = randomUUID();
       const token = url.searchParams.get('b') || randomUUID();
-      const conn = { res, id, token, granted: false, browser: null };
+      const conn = { res, id, token, granted: false, browser: null, extensionVersion: null };
       sseClients.set(id, conn);
       tokenIndex.set(token, id);
       everConnected = true;
       log('info', `browser connected (${sseClients.size} total)`);
 
       // The extension answers GRANT after HELLO — no browser page is involved.
-      sendTo(conn, { t: WIRE.HELLO, client: { id: clientId, name: effectiveClientName, kind: clientKind } });
+      sendTo(conn, {
+        t: WIRE.HELLO,
+        hostVersion: `${APP_VERSION}-${APP_BUILD}`,
+        client: { id: clientId, name: effectiveClientName, kind: clientKind },
+      });
 
       req.on('close', () => {
         sseClients.delete(id);
@@ -356,6 +424,9 @@ export function createBridge({ clientId, clientName = 'AI Agent', clientKind = '
   /** The extension decides; the host only records the answer. */
   function handleGrant(frame, browserConn) {
     if (!browserConn) return;
+    if (typeof frame.extensionVersion === 'string' && frame.extensionVersion.trim()) {
+      browserConn.extensionVersion = frame.extensionVersion.trim();
+    }
     if (frame.browser && typeof frame.browser === 'object') {
       browserConn.browser = {
         id: String(frame.browser.id || browserConn.token).trim(),
@@ -488,7 +559,22 @@ export function createBridge({ clientId, clientName = 'AI Agent', clientKind = '
         );
       }
     }
-    const { browser: targetBrowser, ...cleanArgs } = args || {};
+    const { browser: targetBrowser, ...rawCleanArgs } = args || {};
+    let cleanArgs = rawCleanArgs;
+    if (tool === 'upload_file') {
+      cleanArgs = { ...rawCleanArgs, files: normalizeUploadFiles(rawCleanArgs.files) };
+    } else if (tool === 'browser_batch' && Array.isArray(rawCleanArgs.actions)) {
+      cleanArgs = {
+        ...rawCleanArgs,
+        actions: rawCleanArgs.actions.map((entry) => {
+          if (entry && entry.tool === 'upload_file') {
+            const entryArgs = entry.args || {};
+            return { ...entry, args: { ...entryArgs, files: normalizeUploadFiles(entryArgs.files) } };
+          }
+          return entry;
+        }),
+      };
+    }
     let targetConn = activeConnection();
     if (targetBrowser) {
       targetConn = resolveBrowser(targetBrowser);

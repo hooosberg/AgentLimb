@@ -233,7 +233,8 @@ test('full authorized tool-call loop over the local bridge', { timeout: 60000 },
   mcp.notify('notifications/initialized');
 
   const list = await mcp.request('tools/list');
-  assert.equal(list.result.tools.length, 16);
+  assert.equal(list.result.tools.length, 17);
+  assert.ok(list.result.tools.some((tool) => tool.name === 'upload_file'));
   const retiredTool = await mcp.request('tools/call', { name: 'site_memory', arguments: { action: 'status' } });
   assert.equal(retiredTool.error.code, -32602);
 

@@ -414,6 +414,124 @@ export function createRouter({ debugger: dbg, indicator, marker = null }) {
       return res;
     },
 
+    async upload_file({ tabId, ref, selector, files } = {}) {
+      if (!Array.isArray(files) || files.length === 0 || !files.every((f) => typeof f === 'string' && f.trim())) {
+        throw new Error('upload_file requires a non-empty files array of absolute paths');
+      }
+      const tab = await resolveTab(tabId);
+      assertInjectable(tab);
+      await prepareForInput(tab, { showCursor: false });
+
+      let tagToken = null;
+      let querySelector = selector || 'input[type="file"]';
+      let objectId = null;
+
+      try {
+        if (ref != null) {
+          tagToken = `u-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+          const tagged = await pageMessage(tab, {
+            type: 'AGENTLIMB_TAG_FILE_INPUT',
+            options: { ref, token: tagToken },
+          });
+          if (!tagged.ok) throw new Error(tagged.error || `cannot resolve file input for ref ${ref}`);
+          querySelector = `[data-agentlimb-upload-target="${tagToken}"]`;
+        }
+
+        const findExpr = `(() => {
+          const sel = ${JSON.stringify(querySelector)};
+          const toFileInput = (el) => {
+            if (!el || el.nodeType !== 1) return null;
+            if (el.tagName === 'INPUT' && String(el.type || '').toLowerCase() === 'file') return el;
+            if (el.tagName === 'LABEL' && el.control && el.control.tagName === 'INPUT' && String(el.control.type || '').toLowerCase() === 'file') {
+              return el.control;
+            }
+            const inner = el.querySelector && el.querySelector('input[type="file"]');
+            return inner || null;
+          };
+          const walk = (root) => {
+            if (!root || !root.querySelectorAll) return null;
+            const direct = root.querySelector(sel);
+            const matched = toFileInput(direct);
+            if (matched) return matched;
+            for (const el of root.querySelectorAll('*')) {
+              if (el.shadowRoot) {
+                const hit = walk(el.shadowRoot);
+                if (hit) return hit;
+              }
+              if (el.tagName === 'IFRAME') {
+                try {
+                  if (el.contentDocument) {
+                    const hit = walk(el.contentDocument);
+                    if (hit) return hit;
+                  }
+                } catch (_) {}
+              }
+            }
+            return null;
+          };
+          return walk(document);
+        })()`;
+
+        const evalRes = await dbg.send(tab.id, 'Runtime.evaluate', {
+          expression: findExpr,
+          returnByValue: false,
+          awaitPromise: false,
+        });
+        if (evalRes?.exceptionDetails) {
+          throw new Error(evalRes.exceptionDetails.exception?.description || evalRes.exceptionDetails.text || 'failed to locate file input');
+        }
+        objectId = evalRes?.result?.objectId || null;
+        if (!objectId) {
+          throw new Error(ref != null
+            ? `file input for ref ${ref} not found`
+            : `file input not found for selector: ${querySelector}`);
+        }
+
+        const metaRes = await dbg.send(tab.id, 'Runtime.callFunctionOn', {
+          objectId,
+          functionDeclaration: 'function() { return { tag: this.tagName, type: String(this.type || "").toLowerCase(), multiple: Boolean(this.multiple), accept: this.getAttribute("accept") || "" }; }',
+          returnByValue: true,
+        });
+        const meta = metaRes?.result?.value || {};
+        if (meta.tag !== 'INPUT' || meta.type !== 'file') {
+          throw new Error(`target element is not an <input type="file"> (got <${String(meta.tag || 'unknown').toLowerCase()}>)`);
+        }
+        if (files.length > 1 && !meta.multiple) {
+          throw new Error(`target <input type="file"> does not accept multiple files (tried to upload ${files.length})`);
+        }
+
+        await dbg.send(tab.id, 'DOM.enable');
+        const described = await dbg.send(tab.id, 'DOM.describeNode', { objectId });
+        const backendNodeId = described?.node?.backendNodeId;
+        const setParams = backendNodeId != null ? { files, backendNodeId } : { files, objectId };
+        await dbg.send(tab.id, 'DOM.setFileInputFiles', setParams);
+
+        const verifyRes = await dbg.send(tab.id, 'Runtime.callFunctionOn', {
+          objectId,
+          functionDeclaration: 'function() { return Array.from(this.files || []).map((f) => ({ name: f.name, size: f.size, type: f.type })); }',
+          returnByValue: true,
+        });
+        const attachedFiles = Array.isArray(verifyRes?.result?.value) ? verifyRes.result.value : [];
+
+        return {
+          ok: true,
+          count: attachedFiles.length || files.length,
+          files: attachedFiles.length ? attachedFiles : files.map((p) => ({ name: p.split(/[\\/]/).pop() || p })),
+          target: ref != null ? `ref=${ref}` : querySelector,
+        };
+      } finally {
+        if (objectId) {
+          await dbg.send(tab.id, 'Runtime.releaseObject', { objectId }).catch(() => {});
+        }
+        if (tagToken) {
+          await pageMessage(tab, {
+            type: 'AGENTLIMB_UNTAG_FILE_INPUT',
+            options: { token: tagToken },
+          }).catch(() => {});
+        }
+      }
+    },
+
     async navigate({ url, tabId, waitForLoad = true, timeout = 15000 } = {}) {
       const tab = await resolveTab(tabId);
       if (url === 'back') {

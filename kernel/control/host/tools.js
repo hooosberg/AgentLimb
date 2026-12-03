@@ -63,7 +63,7 @@ export const HOST_TOOLS = [
   {
     name: 'read_page',
     description:
-      'Get the page accessibility tree with element refs (use refs with computer/form_input). filter "interactive" (default) returns only clickable/typeable elements; "all" returns the full tree. Refs stay valid until the next navigation.',
+      'Get the page accessibility tree with element refs (use refs with computer/form_input/upload_file). filter "interactive" (default) returns only clickable/typeable elements; "all" returns the full tree. Refs stay valid until the next navigation.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -148,6 +148,28 @@ export const HOST_TOOLS = [
         browser: { type: 'string', description: 'Optional browser profile id or label when multiple Chrome profiles are connected.' },
       },
       required: ['value'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'upload_file',
+    description:
+      'Upload one or more local files to an <input type="file"> element via CDP (DOM.setFileInputFiles) without opening the OS file picker or stealing focus. Target by ref (from read_page/find) or CSS selector (defaults to input[type="file"]).',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        files: {
+          type: 'array',
+          items: { type: 'string' },
+          minItems: 1,
+          description: 'Absolute local file paths to upload (in order).',
+        },
+        tabId: { type: 'number', description: 'Target tab. Defaults to the active/sticky tab.' },
+        ref: { type: 'number', description: 'Element ref from read_page/find.' },
+        selector: { type: 'string', description: 'CSS selector for the <input type="file"> element. Defaults to "input[type=\\"file\\"]".' },
+        browser: { type: 'string', description: 'Optional browser profile id or label when multiple Chrome profiles are connected.' },
+      },
+      required: ['files'],
       additionalProperties: false,
     },
   },

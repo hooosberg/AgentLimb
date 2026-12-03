@@ -1,5 +1,6 @@
 /** Multi-client local MCP transport. Trust survives switching; one channel owns a task. */
-import { BRIDGE_PORTS, DISCOVERY, STORAGE_KEYS, WIRE, USER_STOP_MESSAGE } from '../../shared/constants.js';
+import { APP_VERSION, APP_BUILD, BRIDGE_PORTS, DISCOVERY, STORAGE_KEYS, WIRE, USER_STOP_MESSAGE } from '../../shared/constants.js';
+const EXTENSION_VERSION = `${APP_VERSION}-${APP_BUILD}`;
 import { createOnboardingWindow } from '../../shared/onboarding-window.js';
 import { panelState } from '../../shared/panel-state.js';
 import { CHAT_RECORD_LIMIT, sanitizeChatRecord, sanitizeChatRecords } from '../../shared/chat-records.js';
@@ -183,7 +184,7 @@ export function createBridgeClient({ onStatus, onToolCall, onAgentMessage, disco
     for (const channel of channels.values()) {
       if (live(channel) && channel.clientId && clients.get(channel.clientId)?.paired) {
         const record = clients.get(channel.clientId);
-        void post({ t: WIRE.GRANT, ok: true, name: record.name, browser: effectiveBrowserIdentity() }, channel).catch(() => {});
+        void post({ t: WIRE.GRANT, ok: true, name: record.name, extensionVersion: EXTENSION_VERSION, browser: effectiveBrowserIdentity() }, channel).catch(() => {});
       }
     }
     broadcast();
@@ -475,7 +476,7 @@ export function createBridgeClient({ onStatus, onToolCall, onAgentMessage, disco
           await trust(record, channel, { takeOver });
         } else {
           unauthorized.set(client.id, { id: client.id, name: record.name, kind: record.kind, at: new Date().toISOString() });
-          await post({ t: WIRE.GRANT, ok: false, reason: 'not_authorized', browser: effectiveBrowserIdentity() }, channel).catch(() => {});
+          await post({ t: WIRE.GRANT, ok: false, reason: 'not_authorized', extensionVersion: EXTENSION_VERSION, browser: effectiveBrowserIdentity() }, channel).catch(() => {});
         }
         chooseAvailable(); broadcast(); break;
       }
@@ -534,7 +535,7 @@ export function createBridgeClient({ onStatus, onToolCall, onAgentMessage, disco
       await persistPaired();
       pushChat({ from: 'system', text: `已连接到 ${record.name}。请直接在 AI 工具中下达浏览器指令，AI 的操作回复会同步显示在这里。`, at: new Date().toISOString() }, record.id);
     }
-    const delivered = await post({ t: WIRE.GRANT, ok: true, name: record.name, browser: effectiveBrowserIdentity() }, channel)
+    const delivered = await post({ t: WIRE.GRANT, ok: true, name: record.name, extensionVersion: EXTENSION_VERSION, browser: effectiveBrowserIdentity() }, channel)
       .then(() => true).catch(() => false);
     // If the answer never reaches the host, the panel would sit on "connected"
     // while the agent stays blocked forever. Drop the channel instead:

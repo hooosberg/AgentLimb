@@ -11,6 +11,17 @@
 
 ---
 
+## 0.9.0 / l23 — 2026-12-03
+
+**新增原生文件上传模块 `upload_file`（CDP `DOM.setFileInputFiles`，无弹窗不抢焦点）**
+
+- **新增 `upload_file` MCP 工具**：支持向任意 `<input type="file">` 节点一次性按顺序上传单个或多个本地文件（支持 `ref` 定位或 CSS `selector` 定位，默认匹配 `input[type="file"]`，自动穿透 open Shadow DOM 与同源 iframe，并兼容 `<label>` 或上传容器解包）。
+- **全程后台静默直传**：通过 CDP `DOM.setFileInputFiles` 由 Chromium 浏览器进程原生挂载本地文件并触发可信 `input`/`change` 事件，绕过页面 CSP 限制，不弹出系统文件选择框、不抢占前台窗口焦点或鼠标键盘。
+- **宿主侧路径预检与跨平台兼容**：`host/bridge-server.mjs` 在转发前自动展开 `~/`、`~\`、`%USERPROFILE%` 与 `file://` URL（支持 macOS / Linux / Windows，自动去外层引号）并转为绝对路径，使用 `statSync` 校验每个文件存在且为常规文件（同样覆盖 `browser_batch` 内嵌的 `upload_file` 动作）；同步在 `scripts/agentlimb_client.py` 增加 `upload_file()` 便捷接口。
+- **Chrome 应用商店 + GitHub 双轨跨平台接入优化**：`kernel/prompt/build-prompt.js` 的 Gate 0 Step 1 现同时解析离线解压目录（绝对路径）与 Chrome 应用商店自动解压目录（`Extensions/<id>/<version>` 相对路径），并补全 macOS / Linux / Windows 的 Vivaldi 路径；同时提示 AI 优先使用 `upload_file` 而非点击系统文件选择框。
+- **扩展与宿主版本一致性检测**：扩展握手 `GRANT` 上报真实扩展版本号，宿主 `ping` 区分返回 `hostVersion`、`extensionVersion` 与 `versionMismatch`，在 Chrome 商店静默自动升级扩展后可即时提示刷新 `~/.agentlimb` 并重载 MCP。
+- **工具目录与回归测试**：工具集从 16 个扩充至 17 个，新增 `tests/upload-file.test.mjs` 与 Chrome 商店/Windows 路径发现回归测试。
+
 ## 0.8.2 / l22 — 2026-11-15
 
 **修复被占用端口返回非 2xx 时的连接/内存泄漏（感谢 PR #3）**

@@ -144,6 +144,34 @@ test('cross-platform & universal agent prompt: fast-path, Linux/Windows profile 
     const step2 = extractUnixCommands(buildConnectionPrompt({ extensionId: winId }))[1];
     const matched = execFileSync('/bin/sh', ['-c', step2], { env: { ...process.env, HOME: home }, encoding: 'utf8' }).trim();
     assert.equal(matched, winTarget, 'Step 2 ID_FILTER matches Windows UTF-16LE hashed extension ID');
+
+    // 5. Chrome Web Store (CRX) relative Extensions/<id>/<version>_0 path resolution (macOS + Windows LOCALAPPDATA).
+    const cwsId = 'hldldfepjhljhbcneojddjkkodkjglof';
+    const macProfile = join(home, 'Library', 'Application Support', 'Google', 'Chrome', 'Default');
+    const macCwsDir = join(macProfile, 'Extensions', cwsId, '0.9.0_0');
+    mkdirSync(join(macCwsDir, 'bin'), { recursive: true });
+    writeFileSync(
+      join(macProfile, 'Secure Preferences'),
+      JSON.stringify({ extensions: { settings: { [cwsId]: { path: `${cwsId}/0.9.0_0` } } } }),
+    );
+    const winProfile = join(home, 'AppData', 'Local', 'Microsoft', 'Edge', 'User Data', 'Default');
+    const winCwsDir = join(winProfile, 'Extensions', cwsId, '0.9.0_0');
+    mkdirSync(join(winCwsDir, 'bin'), { recursive: true });
+    writeFileSync(
+      join(winProfile, 'Secure Preferences'),
+      JSON.stringify({ extensions: { settings: { [cwsId]: { path: `${cwsId}\\0.9.0_0` } } } }),
+    );
+    const cwsStep1 = extractUnixCommands(buildConnectionPrompt({ extensionId: cwsId }))[0];
+    const cwsOut = execFileSync('/bin/sh', ['-c', cwsStep1], {
+      env: { ...process.env, HOME: home, LOCALAPPDATA: join(home, 'AppData', 'Local') },
+      encoding: 'utf8',
+    }).trim().split('\n').filter(Boolean);
+    assert.ok(cwsOut.includes(macCwsDir), `Step 1 must resolve macOS CWS Extensions folder, got: ${cwsOut}`);
+    assert.ok(cwsOut.includes(winCwsDir), `Step 1 must resolve Windows CWS Extensions folder, got: ${cwsOut}`);
+
+    // 6. Prompt instructs AI to use upload_file for local file uploads instead of clicking file inputs.
+    assert.match(prompt, /upload_file/);
+    assert.match(prompt, /OS file dialog/);
   } finally {
     rmSync(home, { recursive: true, force: true });
   }

@@ -38,7 +38,7 @@ function toolLines() {
  *
  * Both were verified on this machine against two real profiles.
  */
-const PROFILE_LOOKUP = `node -e 'const{readdirSync,readFileSync,existsSync}=require("fs"),{join,isAbsolute}=require("path"),{homedir}=require("os");const home=process.env.HOME||process.env.USERPROFILE||homedir(),local=process.env.LOCALAPPDATA||join(home,"AppData/Local"),id=process.argv[1],seen=new Set();const roots=[join(home,"Library/Application Support/Google/Chrome"),join(home,"Library/Application Support/Google/Chrome Canary"),join(home,"Library/Application Support/Google/Chrome Beta"),join(home,"Library/Application Support/Chromium"),join(home,"Library/Application Support/BraveSoftware/Brave-Browser"),join(home,"Library/Application Support/Microsoft Edge"),join(home,".config/google-chrome"),join(home,".config/google-chrome-beta"),join(home,".config/chromium"),join(home,".config/BraveSoftware/Brave-Browser"),join(home,".config/microsoft-edge"),join(home,"snap/chromium/common/chromium"),join(local,"Google/Chrome/User Data"),join(local,"Google/Chrome SxS/User Data"),join(local,"Chromium/User Data"),join(local,"BraveSoftware/Brave-Browser/User Data"),join(local,"Microsoft/Edge/User Data")].filter(existsSync);for(const root of roots)for(const prof of readdirSync(root))for(const name of ["Secure Preferences","Preferences"]){const f=join(root,prof,name);if(!existsSync(f))continue;try{const s=JSON.parse(readFileSync(f,"utf8")).extensions?.settings?.[id];if(s&&s.path&&isAbsolute(s.path)&&!seen.has(s.path)){seen.add(s.path);console.log(s.path)}}catch{}}'`;
+const PROFILE_LOOKUP = `node -e 'const{readdirSync,readFileSync,existsSync}=require("fs"),{join,isAbsolute}=require("path"),{homedir}=require("os");const home=process.env.HOME||process.env.USERPROFILE||homedir(),local=process.env.LOCALAPPDATA||join(home,"AppData/Local"),id=process.argv[1],seen=new Set();const roots=[join(home,"Library/Application Support/Google/Chrome"),join(home,"Library/Application Support/Google/Chrome Canary"),join(home,"Library/Application Support/Google/Chrome Beta"),join(home,"Library/Application Support/Chromium"),join(home,"Library/Application Support/BraveSoftware/Brave-Browser"),join(home,"Library/Application Support/Microsoft Edge"),join(home,"Library/Application Support/Vivaldi"),join(home,".config/google-chrome"),join(home,".config/google-chrome-beta"),join(home,".config/chromium"),join(home,".config/BraveSoftware/Brave-Browser"),join(home,".config/microsoft-edge"),join(home,".config/vivaldi"),join(home,"snap/chromium/common/chromium"),join(local,"Google/Chrome/User Data"),join(local,"Google/Chrome SxS/User Data"),join(local,"Chromium/User Data"),join(local,"BraveSoftware/Brave-Browser/User Data"),join(local,"Microsoft/Edge/User Data"),join(local,"Vivaldi/User Data")].filter(existsSync);for(const root of roots)for(const prof of readdirSync(root))for(const name of ["Secure Preferences","Preferences"]){const f=join(root,prof,name);if(!existsSync(f))continue;try{const s=JSON.parse(readFileSync(f,"utf8")).extensions?.settings?.[id];const raw=s&&s.path;if(!raw)continue;const p=isAbsolute(raw)?raw:join(root,prof,"Extensions",raw.replace(/\\\\/g,"/"));if(!seen.has(p)){seen.add(p);console.log(p)}}catch{}}'`;
 
 /** One-liner: for each `.../bin/agentlimb.mjs` file, print its repo folder if the folder hashes to the ID (POSIX UTF-8 or Windows UTF-16LE). */
 const ID_FILTER = `node -e 'const c=require("crypto"),p=require("path");const id=process.argv[1],h=b=>[...c.createHash("sha256").update(b).digest("hex").slice(0,32)].map(x=>String.fromCharCode(97+parseInt(x,16))).join("");for(const f of process.argv.slice(2)){const d=p.dirname(p.dirname(f)),u=d.replace(/^([a-z]):/,(_,l)=>l.toUpperCase()+":");if(h(d)===id||h(Buffer.from(d,"utf16le"))===id||h(Buffer.from(u,"utf16le"))===id)console.log(d)}'`;
@@ -103,19 +103,19 @@ ${saved}${fallbackDiscovery()}`;
 
   return `## Gate 0 — Install source (resolve this before anything else)
 
-This extension is loaded unpacked from a folder on this machine, and Chrome derives the extension ID from that folder's absolute path. The ID below is therefore a fingerprint of the exact folder to install from — no guessing, and no picking a backup that looks similar.
+Whether this extension was installed from the Chrome Web Store or loaded unpacked from a local folder (GitHub/ZIP), the installed package already contains the CLI (\`bin/agentlimb.mjs\`) and MCP host (\`host/mcp-server.mjs\`). For unpacked installs, Chrome derives the extension ID from the folder's absolute path, so the ID is also an exact fingerprint — no guessing, and no picking a backup that looks similar.
 
 Extension ID: \`${id}\`
 
-${saved}Step 1 — ask Chrome where it loaded this extension from. Each profile records the folder in \`Secure Preferences\`, keyed by extension ID. This takes about a third of a second and never scans the disk.
+${saved}Step 1 — ask Chrome where it loaded this extension from (works on macOS, Linux, and Windows PowerShell, and resolves both Chrome Web Store \`Extensions/<id>/<version>\` installs and unpacked folder paths recorded in \`Secure Preferences\`). This takes about a third of a second and never scans the disk.
 
 \`\`\`sh
 ${profileLookup(id)}
 \`\`\`
 
-One or more absolute paths may be printed (one per profile that loaded the extension). Use one that still contains \`bin/agentlimb.mjs\` and \`host/mcp-server.mjs\`.
+One or more absolute paths may be printed (one per profile that loaded the extension). Use one that still contains \`bin/agentlimb.mjs\` and \`host/mcp-server.mjs\`. If multiple versions appear for a Web Store install, use the newest version folder.
 
-Step 2 — only if Step 1 printed nothing (a profile in an unusual location, or a Chromium-based browser not covered above): scan for candidate folders and keep the one whose path hashes to the same ID.
+Step 2 — only if Step 1 printed nothing (a profile in an unusual location, or a Chromium-based browser not covered above): scan for candidate unpacked folders and keep the one whose path hashes to the same ID.
 
 \`\`\`sh
 ${unixDiscovery(id)}
@@ -131,7 +131,7 @@ Chrome's rule, if you want to verify by hand: \`id = SHA-256(absolute folder pat
 
 The folder that matches is the exact one this browser loaded. It must still contain \`bin/agentlimb.mjs\` and \`host/mcp-server.mjs\` — the ID proves identity, not completeness.
 
-If both steps print nothing, this extension was installed as a package (CRX) rather than unpacked, so no source folder exists on disk. Then use the saved install source if the user provided one, or ask the user exactly one question: "Where is the AgentLimb source folder?" Never install from a folder that did not match the ID — in particular \`.agentlimb.backup-*\`, a bare \`runtime/\` folder, or a \`node_modules\` copy.`;
+If both steps print nothing, this extension was installed as a package (CRX) rather than unpacked in a non-standard browser profile location. Then use the saved install source if the user provided one, or ask the user exactly one question: "Where is the AgentLimb source folder?" Never install from a folder that did not match the ID — in particular \`.agentlimb.backup-*\`, a bare \`runtime/\` folder, or a \`node_modules\` copy.`;
 }
 
 export function buildConnectionPrompt(ctx = {}) {
@@ -144,7 +144,7 @@ export function buildConnectionPrompt(ctx = {}) {
 
 Work through these gates in order. Report the stage you actually observed and the next action. A JSON file, a running process, an open port or a saved pairing is not success on its own. Copying this prompt is the authorization step, so never ask the user to approve a browser popup.
 
-**Fast path**: if the ${app} tools (\`ping\`, \`tabs_context\`) are ALREADY available in your tool list in this conversation, skip Gates 0–2 and go directly to Gate 5 (\`ping\` -> \`tabs_context\` -> \`say\`).
+**Fast path**: if the ${app} tools (\`ping\`, \`tabs_context\`) are ALREADY available in your tool list in this conversation, skip Gates 0–2 and go directly to Gate 5 (\`ping\` -> \`tabs_context\` -> \`say\`). Note: if \`ping\` reports a host/extension \`versionMismatch\` (for example after Chrome auto-updated the extension) or a newly added tool such as \`upload_file\` is missing, run Gate 0 -> Gate 1 \`install\` to refresh \`~/.agentlimb\` and reload/restart the MCP server.
 
 ${gateZero(sourcePath, extensionId)}
 
@@ -187,5 +187,5 @@ Call the ${app} \`ping\` tool (MCP tools/call, not the protocol-level ping), the
 
 ${toolLines()}
 
-Read the page with read_page/find before calling computer/form_input, use fresh refs, and use browser_batch for predictable sequences. Work in a background tab via tab_new. Finish every browser task with say so the panel shows your answer and the user can see it without opening your window. Panel messages already carry the user's current page context; they are delivered on your next tool call, so answer one with say as soon as you see it. If the user presses STOP, halt further browser actions and acknowledge with say. If multiple Chrome profiles are connected simultaneously, every browser tool accepts an optional \`browser\` argument (profile label or ID shown in the side panel) to route commands to a specific browser; if the user's instruction is ambiguous across multiple connected browsers, ask which browser profile to operate first.`;
+Read the page with read_page/find before calling computer/form_input/upload_file, use fresh refs, and use browser_batch for predictable sequences. To upload local files, call \`upload_file\` with local file paths (supports absolute paths, \`~\`, \`%USERPROFILE%\`, and \`file://\` URLs) instead of clicking \`<input type="file">\` with \`computer\` — this runs silently in background tabs without opening an OS file dialog. Work in a background tab via tab_new. Finish every browser task with say so the panel shows your answer and the user can see it without opening your window. Panel messages already carry the user's current page context; they are delivered on your next tool call, so answer one with say as soon as you see it. If the user presses STOP, halt further browser actions and acknowledge with say. If multiple Chrome profiles are connected simultaneously, every browser tool accepts an optional \`browser\` argument (profile label or ID shown in the side panel) to route commands to a specific browser; if the user's instruction is ambiguous across multiple connected browsers, ask which browser profile to operate first.`;
 }

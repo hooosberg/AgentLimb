@@ -495,6 +495,55 @@
     el.dispatchEvent(new Event(type, { bubbles: true, cancelable: true }));
   }
 
+  // ── file input tagging (for CDP DOM.setFileInputFiles by ref) ──────────────
+  function resolveFileInputElement(el) {
+    if (!el || el.nodeType !== 1) return null;
+    if (el.tagName === 'INPUT' && String(el.type || '').toLowerCase() === 'file') return el;
+    if (el.tagName === 'LABEL' && el.control && el.control.tagName === 'INPUT' && String(el.control.type || '').toLowerCase() === 'file') {
+      return el.control;
+    }
+    const inner = el.querySelector && el.querySelector('input[type="file"]');
+    return inner || null;
+  }
+
+  function tagFileInput(options = {}) {
+    const token = String(options.token || '');
+    if (!token) return { ok: false, error: 'tagFileInput requires token' };
+    if (options.ref == null) return { ok: false, error: 'tagFileInput requires ref' };
+    const entry = state.elementMap[options.ref];
+    if (!entry) return { ok: false, error: `unknown ref ${options.ref} — call read_page/find again` };
+    const rawEl = entry.el;
+    if (!rawEl || !rawEl.isConnected) return { ok: false, error: 'element is no longer in the document' };
+    const target = resolveFileInputElement(rawEl);
+    if (!target) return { ok: false, error: `ref ${options.ref} is not an <input type="file"> element` };
+    target.setAttribute('data-agentlimb-upload-target', token);
+    return {
+      ok: true,
+      multiple: Boolean(target.multiple),
+      accept: target.getAttribute('accept') || '',
+    };
+  }
+
+  function untagFileInput(options = {}) {
+    const token = String(options.token || '');
+    if (!token) return { ok: true };
+    const attrSelector = `[data-agentlimb-upload-target="${CSS.escape(token)}"]`;
+    const clearIn = (root) => {
+      if (!root || !root.querySelectorAll) return;
+      for (const el of root.querySelectorAll(attrSelector)) {
+        el.removeAttribute('data-agentlimb-upload-target');
+      }
+      for (const el of root.querySelectorAll('*')) {
+        if (el.shadowRoot) clearIn(el.shadowRoot);
+        if (el.tagName === 'IFRAME') {
+          try { if (el.contentDocument) clearIn(el.contentDocument); } catch (_) { /* cross-origin */ }
+        }
+      }
+    };
+    clearIn(document);
+    return { ok: true };
+  }
+
   // ── wait ───────────────────────────────────────────────────────────────────
   function waitFor(options = {}) {
     const timeout = Math.min(Number(options.timeout) || 10000, 30000);
@@ -579,6 +628,10 @@
             return pageSnapshot(message.options || {});
           case 'AGENTLIMB_FORM_INPUT':
             return formInput(message.options || {});
+          case 'AGENTLIMB_TAG_FILE_INPUT':
+            return tagFileInput(message.options || {});
+          case 'AGENTLIMB_UNTAG_FILE_INPUT':
+            return untagFileInput(message.options || {});
           case 'AGENTLIMB_WAIT':
             return waitFor(message.options || {});
           default:

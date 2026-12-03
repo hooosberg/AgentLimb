@@ -104,6 +104,27 @@ def get_tabs(browser: Optional[str] = None) -> List[Dict[str, Any]]:
     return []
 
 
+def upload_file(
+    files: List[str],
+    browser: Optional[str] = None,
+    tab_id: Optional[int] = None,
+    selector: Optional[str] = None,
+    ref: Optional[int] = None,
+    timeout: float = 60.0,
+) -> Any:
+    """Upload one or more local files to an <input type=\"file\"> via CDP DOM.setFileInputFiles."""
+    args: Dict[str, Any] = {"files": list(files)}
+    if browser:
+        args["browser"] = browser
+    if tab_id is not None:
+        args["tabId"] = int(tab_id)
+    if selector:
+        args["selector"] = selector
+    if ref is not None:
+        args["ref"] = int(ref)
+    return call_tool("upload_file", args, timeout=timeout)
+
+
 if __name__ == "__main__":
     print("Testing AgentLimb RPC Client...")
     status = get_status()

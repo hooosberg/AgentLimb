@@ -7,7 +7,7 @@
 
 **Official Website → https://agentlimb.com/** · [Download latest](https://github.com/hooosberg/AgentLimb/releases/latest) · [Blog & Tutorials](https://hooosberg.com/apps/agentlimb/)
 
-Current source version: **0.8.2 / l22** (see [CHANGELOG.md](./CHANGELOG.md)).
+Current source version: **0.9.0 / l23** (see [CHANGELOG.md](./CHANGELOG.md)).
 
 A universal browser-control extension: it gives any MCP-capable agent hands, so it can drive your Chrome.
 
@@ -120,15 +120,15 @@ The archived 0.2 line used HTTP polling for its control path, and every hop cost
 | 4 | Only the foreground tab could be operated | `Emulation.setFocusEmulationEnabled` plus auto-mute, so **background tabs are operable** without stealing focus |
 | 5 | Fixed-quality PNG screenshots, frequently over the size limit | Adaptive JPEG quality (75→10), ~1.2MB base64 budget |
 | 6 | One tool call per step, RTT stacking up | `browser_batch` submits up to 20 actions in one call |
-| 7 | Four task tools (`task_plan` / `task_step_done` / `task_complete` / `task_fail`) plus side-panel progress rendering, all overhead | **The whole progress mechanism is gone** (14 browser tools, plus local `say` and `ping`) |
+| 7 | Four task tools (`task_plan` / `task_step_done` / `task_complete` / `task_fail`) plus side-panel progress rendering, all overhead | **The whole progress mechanism is gone** (15 browser tools, plus local `say` and `ping`) |
 | 8 | Three muscle-memory tools permanently in the catalog | Removed here |
 
 Other details: every CDP command has a timeout; console/network are captured continuously on the persistent session (200-entry ring buffer); password and sensitive fields are redacted inside the a11y tree; same-origin iframes and shadow DOM are walked into the tree with coordinate offsets.
 
-## Tool catalog (16, including local `say` and `ping`)
+## Tool catalog (17, including local `say` and `ping`)
 
 `tabs_context` `tab_new` `tab_close` `tab_activate` `read_page` `find` `computer`
-`form_input` `navigate` `javascript_eval` `wait` `read_console_messages`
+`form_input` `upload_file` `navigate` `javascript_eval` `wait` `read_console_messages`
 `read_network_requests` `browser_batch` `say` `ping`
 
 ## Multi-browser / multi-profile routing
@@ -151,7 +151,7 @@ kernel/control/background/
   service-worker.js            entry: wiring + message routing + alarm keepalive
   bridge-client.js             port discovery, SSE, pairing, user_message queue
   debugger.js                  persistent attach / focus emulation / adaptive screenshots / event capture
-  router.js                    executor for the 14 browser tools
+  router.js                    executor for the 15 browser tools
 kernel/control/content/
   a11y-tree.js                 document_start all-frame injection: ref map + accessibility tree
   indicator.js                 glowing outline / ghost cursor / stop button

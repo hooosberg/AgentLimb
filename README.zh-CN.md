@@ -7,7 +7,7 @@
 
 **独立官网 → https://agentlimb.com/** · [下载最新版](https://github.com/hooosberg/AgentLimb/releases/latest) · [博客详情与中文教程](https://hooosberg.com/apps/agentlimb/)
 
-当前源码版本：**0.8.2 / l22**（变更记录见 [CHANGELOG.md](./CHANGELOG.md)）。
+当前源码版本：**0.9.0 / l23**（变更记录见 [CHANGELOG.md](./CHANGELOG.md)）。
 
 通用浏览器控制插件：给任意支持 MCP 的智能体软件装上「手」，让它能控制你的 Chrome。
 
@@ -121,16 +121,16 @@ npm test                         # 协议端到端测试（含模拟扩展）
 | 4 | 只能操作前台标签 | `Emulation.setFocusEmulationEnabled` 焦点模拟 + 自动静音，**后台标签可操控**，不抢用户焦点 |
 | 5 | 截图固定 PNG，动辄超限 | JPEG 自适应质量（75→10 降级），base64 预算 ~1.2MB |
 | 6 | 一步一个工具调用，来回 RTT 叠加 | `browser_batch` 一次提交最多 20 个动作 |
-| 7 | task_plan / task_step_done / task_complete / task_fail 四个工具 + 侧栏进度渲染纯开销 | **整个进度机制移除**（14 个浏览器工具，另有本地 `say` 与 `ping`） |
+| 7 | task_plan / task_step_done / task_complete / task_fail 四个工具 + 侧栏进度渲染纯开销 | **整个进度机制移除**（15 个浏览器工具，另有本地 `say` 与 `ping`） |
 | 8 | muscle 记忆三件套常驻工具列表 | 本版移除 |
 
 其他细节：CDP 命令全部带超时；console/network 在持久会话上常驻捕获（环形缓冲 200 条）；
 密码/敏感字段在 a11y 树里直接脱敏；同源 iframe 与 shadow DOM 可走入树并带坐标偏移。
 
-## 工具清单（16 个，含本地 `say` 与连通检查 `ping`）
+## 工具清单（17 个，含本地 `say` 与连通检查 `ping`）
 
 `tabs_context` `tab_new` `tab_close` `tab_activate` `read_page` `find` `computer`
-`form_input` `navigate` `javascript_eval` `wait` `read_console_messages`
+`form_input` `upload_file` `navigate` `javascript_eval` `wait` `read_console_messages`
 `read_network_requests` `browser_batch` `say` `ping`
 
 目录定义在 `kernel/control/host/tools.js`，扩展和 MCP 宿主共用同一份——改一处，两端同步。
@@ -140,7 +140,7 @@ npm test                         # 协议端到端测试（含模拟扩展）
 80% 的单浏览器用户完全零感知；当你同时打开 2 个及以上 Chrome 账号配置文件（均安装 AgentLimb，例如多账号运营场景）时，无需修改 MCP 配置即可同时或分别操控多个浏览器：
 
 - **自动识别账号 + 侧栏一键复制与改名**：每个 Chrome 配置文件自动生成持久标识（`Profile-xxxxxx`），并尝试读取当前登录的 Google 账号邮箱作为默认名称。侧栏底部常驻极简「当前浏览器」标识条，**点击即可一键复制标识**发给 AI，点击「改名」（或进入「设置 → 高级」）可自定义简短备注名（如 `work`、`personal`），保存后实时同步给宿主。
-- **工具层可选 `browser` 参数**：全部 16 个浏览器工具（含 `navigate`、`tabs_context`、`computer`、`say`、`ping` 等）均支持传入可选参数 `browser`（支持精确 ID、精确名称或无歧义子串匹配，如 `"work"` 自动匹配 `"work@example.com"`），可并行或顺序驱动不同浏览器。
+- **工具层可选 `browser` 参数**：全部 17 个浏览器工具（含 `navigate`、`tabs_context`、`computer`、`upload_file`、`say`、`ping` 等）均支持传入可选参数 `browser`（支持精确 ID、精确名称或无歧义子串匹配，如 `"work"` 自动匹配 `"work@example.com"`），可并行或顺序驱动不同浏览器。
 - **双通道自动提示与消歧**：当同时有 2 个及以上浏览器在线时，工具返回结果会自动注入 `MULTI-BROWSER (auto)` 提示，列出所有在线浏览器的名称与 ID；若你的指令没有指明操作哪个浏览器，AI 会先向你确认目标浏览器再执行操作。
 
 ## 目录
@@ -153,7 +153,7 @@ kernel/control/background/
   service-worker.js            入口：装配 + 消息路由 + alarm 保活
   bridge-client.js             端口发现、SSE、配对管理、user_message 队列
   debugger.js                  持久 attach / 焦点模拟 / 自适应截图 / 事件捕获
-  router.js                    14 个浏览器工具的执行器
+  router.js                    15 个浏览器工具的执行器
 kernel/control/content/
   a11y-tree.js                 document_start 全帧注入：ref 映射 + 可访问性树
   indicator.js                 辉光边框 / 幽灵光标 / 停止按钮
