@@ -2,6 +2,24 @@
   "name": "agentlimb",
   "version": "0.9.0",
   "agentlimbBuild": "l23",
+  "license": "MIT",
+  "homepage": "https://agentlimb.com/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/hooosberg/AgentLimb.git"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "chrome-extension",
+    "browser-automation",
+    "ai-agent",
+    "multi-tab",
+    "claude-code",
+    "cursor",
+    "codex",
+    "workbuddy"
+  ],
   "private": true,
   "type": "module",
   "engines": {

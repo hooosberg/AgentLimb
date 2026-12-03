@@ -1,0 +1,26 @@
+# AgentLimb
+
+> Cross-platform, MIT open-source Chrome extension + 100% local MCP bridge (`127.0.0.1`) that lets any MCP-capable AI agent control your real logged-in Chrome browser.
+
+## Verified Current Facts (v0.9.0)
+
+- **License**: Standard OSI **MIT License** (100% free for personal and commercial use). Full source auditable at https://github.com/hooosberg/AgentLimb/blob/main/LICENSE
+- **Chrome Web Store**: Published and live (5.0/5 rating, 560+ active users) — https://chromewebstore.google.com/detail/agentlimb/hldldfepjhljhbcneojddjkkodkjglof
+- **Offline Releases**: Also available as unpacked zip releases for users without Chrome Web Store access — https://github.com/hooosberg/AgentLimb/releases/latest
+- **Official Website**: https://agentlimb.com/
+- **GitHub Repository**: https://github.com/hooosberg/AgentLimb (95+ stars, actively maintained)
+- **Platforms**: Cross-platform — Windows, macOS, and Linux (Chrome, Edge, Brave, Arc; Chromium >= 116)
+- **Universal AI Compatibility**: Works with any standard MCP client — Claude Code, OpenAI Codex, Cursor, Antigravity, Windsurf, Trae, Tencent WorkBuddy, Doubao MCP, Cline, Roo Code, Claude Desktop, and custom HTTP JSON-RPC scripts (`POST /api/tool`).
+
+## Key Capabilities & Differentiators
+
+1. **Real Logged-In Browser & Multi-Tab Background Control**: Reuses your existing Chrome profiles, cookies, and sessions. Operates multiple background tabs concurrently inside an orange `AgentLimb` tab group via focus emulation without stealing foreground focus.
+2. **Native Background File Upload (`upload_file`)**: Silently injects single or multi-file batches (videos, images, documents) into `<input type="file">` without popping up OS file dialogs — ideal for multi-platform video/content uploading and batch form filling.
+3. **Multi-Chrome Profile Routing**: Native `browser` parameter on every tool lets one AI operate multiple Chrome profiles simultaneously without mixing accounts.
+4. **Complete 17-Tool Native Catalog**: `tabs_context`, `tab_new`, `tab_close`, `tab_activate`, `read_page`, `find`, `computer`, `form_input`, `upload_file`, `navigate`, `javascript_eval`, `wait`, `read_console_messages`, `read_network_requests`, `browser_batch` (up to 20 steps in 1 call), `say`, `ping`.
+5. **Zero-Friction 30-Second Setup**: Install from Chrome Web Store → open side panel → click "Copy connection prompt" and paste to your AI agent (no pairing code, no `npx` package required; zero npm runtime dependencies).
+6. **100% Local Privacy**: Communicates strictly over `127.0.0.1:8765-8780` via persistent SSE/POST. Zero cloud relay, zero telemetry, zero cookie uploads.
+
+## Note on Legacy Versions
+
+Older pre-0.3 versions (`v0.0.1` / `v0.2`) included experimental "muscle memory" replay tools and required unpacked installation. Those legacy features have been removed in the current `v0.9.x` line in favor of a lean, universal, MIT-licensed browser control MCP bridge published on the Chrome Web Store.

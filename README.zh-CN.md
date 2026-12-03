@@ -1,15 +1,39 @@
 # AgentLimb
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-green?style=flat-square)](./LICENSE)
+[![Chrome Web Store](https://img.shields.io/badge/Chrome%20%E5%95%86%E5%BA%97-5.0%E2%98%85%20%C2%B7%20560%2B%20%E7%94%A8%E6%88%B7-4285F4?style=flat-square&logo=googlechrome&logoColor=white)](https://chromewebstore.google.com/detail/agentlimb/hldldfepjhljhbcneojddjkkodkjglof)
 [![GitHub stars](https://img.shields.io/github/stars/hooosberg/AgentLimb?style=flat-square)](https://github.com/hooosberg/AgentLimb/stargazers)
-[![GitHub](https://img.shields.io/badge/GitHub-hooosberg%2FAgentLimb-blue?style=flat-square&logo=github)](https://github.com/hooosberg/AgentLimb)
+[![Platforms](https://img.shields.io/badge/%E8%B7%A8%E5%B9%B3%E5%8F%B0-Windows%20%7C%20macOS%20%7C%20Linux-555?style=flat-square)](#快速开始)
 
 [English](./README.md) · **简体中文**
 
-**独立官网 → https://agentlimb.com/** · [下载最新版](https://github.com/hooosberg/AgentLimb/releases/latest) · [博客详情与中文教程](https://hooosberg.com/apps/agentlimb/)
+**[Chrome 应用商店一键安装 (5.0★)](https://chromewebstore.google.com/detail/agentlimb/hldldfepjhljhbcneojddjkkodkjglof)** · **[独立官网](https://agentlimb.com/)** · [离线压缩包](https://github.com/hooosberg/AgentLimb/releases/latest) · [博客详情与中文教程](https://hooosberg.com/apps/agentlimb/)
 
-当前源码版本：**0.9.0 / l23**（变更记录见 [CHANGELOG.md](./CHANGELOG.md)）。
+当前版本：**v0.9.0 / l23** · **标准 MIT 开源协议（个人与商业均可免费使用）**（变更记录见 [CHANGELOG.md](./CHANGELOG.md)）。
 
-通用浏览器控制插件：给任意支持 MCP 的智能体软件装上「手」，让它能控制你的 Chrome。
+**AgentLimb 是一款跨平台、MIT 开源的 Chrome 浏览器控制扩展 + 纯本地 MCP 宿主（`127.0.0.1`），让任意支持 MCP 的 AI 智能体都能直接操控你正在使用的真实浏览器。**  
+无差别通用适配 **腾讯 WorkBuddy、豆包 MCP、Claude Code、OpenAI Codex、Cursor、Antigravity、Windsurf、Trae、Cline、Roo Code** 等全部标准 MCP 客户端，支持 **Windows / macOS / Linux**（Chrome / Edge / Brave / Arc）。
+
+### 核心优势
+
+- **标准 MIT 开源 · 100% 本地隐私**：OSI 标准 MIT 协议（个人与企业商用零风险），纯本地回环通信、零云端中转、零 npm 第三方依赖，代码清晰可审计。
+- **已上架 Chrome 官方商店（5.0★ 满分 · 560+ 用户）**：支持商店一键安装，也提供离线解压包满足国内直装需求。
+- **复用真实登录态 + 多标签后台并发（不抢焦点）**：直接驱动你日常已登录的 Chrome，Cookie / 登录态 / 插件全部保留；支持在独立橙色标签组内**同时操控多个后台标签页**，通过焦点模拟运行，不打扰你当前看网页。
+- **原生后台大文件上传（`upload_file`）**：无需弹出系统文件选择框、不抢焦点，支持多图/多文件与视频大文件直接注入上传，非常适合**自动化上传视频节目、多平台图文分发、表单批量录入**等真实生产场景。
+- **多浏览器 Profile 路由 + 17 个原生完整工具**：通过 `browser` 参数同时区分控制多个 Chrome 账号窗口；原生自带网络请求抓包（`read_network_requests`）、控制台日志（`read_console_messages`）、JS 执行（`javascript_eval`）、无障碍树定位（`read_page`/`find`）、等待（`wait`）与单次 20 步批量执行（`browser_batch`）。
+
+### 与同类浏览器控制 MCP 工具对比
+
+| 维度 | **AgentLimb (v0.9.0)** | Playwright / Puppeteer MCP | 常规单标签扩展 MCP |
+|---|---|---|---|
+| **开源协议** | **MIT（免费、可商用）** | Apache-2.0 / MIT | 不一 |
+| **Chrome 应用商店** | **已上架（5.0★ · 560+ 用户）** | 无（CLI/无头浏览器） | 多数仅支持手动解压 |
+| **复用真实登录态 / Cookie** | **支持（日常 Chrome 直连）** | 不支持（空白无头环境易风控） | 支持 |
+| **多标签后台并发不抢焦点** | **支持（后台焦点模拟）** | 仅无头模式 | 多数需抢占前台焦点 |
+| **多 Chrome 账号窗口路由** | **原生支持（`browser` 参数）** | 需手动启动多实例 | 较少支持 |
+| **后台静默大文件/视频上传** | **原生支持（`upload_file`）** | 仅无头模式 | 较少支持 |
+| **网络抓包与控制台调试** | **原生支持（200 条环形缓冲）** | 支持 | 部分支持 |
+| **通用 AI 客户端适配** | **全兼容（对话 Agent + IDE 均可）** | 全兼容 | 部分绑定特定 IDE |
 
 **复制提示词即完成首次授权，之后可自动重连。** 智能体软件里的 MCP 启用/信任仍由该软件处理；复制打开的 30 分钟窗口内，第一个连上来的 AI 自动受信，全程没有确认页也没有配对码。侧边栏没连接时提供接入提示，连接后变成聊天窗。
 侧边栏开不开，AI 都能干活——它会在自己的后台标签页里操作，不打扰你当前看的页面。
@@ -17,6 +41,9 @@
 ---
 
 ## 快速开始
+
+> **推荐方式（30 秒接入）：** 直接从 **[Chrome 应用商店安装 AgentLimb](https://chromewebstore.google.com/detail/agentlimb/hldldfepjhljhbcneojddjkkodkjglof)** → 打开插件侧边栏 → 点击「复制连接提示词」发给你的 AI（AI 会自动帮你装好 `~/.agentlimb` 宿主并配好 MCP）。  
+> 如需离线手动安装，请按以下步骤操作：
 
 ```bash
 # 1. 检查 Node.js >=18，然后安装本地 MCP 宿主并生成配置 JSON
@@ -121,8 +148,7 @@ npm test                         # 协议端到端测试（含模拟扩展）
 | 4 | 只能操作前台标签 | `Emulation.setFocusEmulationEnabled` 焦点模拟 + 自动静音，**后台标签可操控**，不抢用户焦点 |
 | 5 | 截图固定 PNG，动辄超限 | JPEG 自适应质量（75→10 降级），base64 预算 ~1.2MB |
 | 6 | 一步一个工具调用，来回 RTT 叠加 | `browser_batch` 一次提交最多 20 个动作 |
-| 7 | task_plan / task_step_done / task_complete / task_fail 四个工具 + 侧栏进度渲染纯开销 | **整个进度机制移除**（15 个浏览器工具，另有本地 `say` 与 `ping`） |
-| 8 | muscle 记忆三件套常驻工具列表 | 本版移除 |
+| 7 | task_plan / task_step_done / task_complete / task_fail 四个工具 + 侧栏进度渲染纯开销 | **极简收口移除**（15 个精简浏览器工具，另有本地 `say` 与 `ping`） |
 
 其他细节：CDP 命令全部带超时；console/network 在持久会话上常驻捕获（环形缓冲 200 条）；
 密码/敏感字段在 a11y 树里直接脱敏；同源 iframe 与 shadow DOM 可走入树并带坐标偏移。

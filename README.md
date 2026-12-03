@@ -1,15 +1,38 @@
 # AgentLimb
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-green?style=flat-square)](./LICENSE)
+[![Chrome Web Store](https://img.shields.io/badge/Chrome%20Web%20Store-5.0%E2%98%85%20%C2%B7%20560%2B%20users-4285F4?style=flat-square&logo=googlechrome&logoColor=white)](https://chromewebstore.google.com/detail/agentlimb/hldldfepjhljhbcneojddjkkodkjglof)
 [![GitHub stars](https://img.shields.io/github/stars/hooosberg/AgentLimb?style=flat-square)](https://github.com/hooosberg/AgentLimb/stargazers)
-[![GitHub](https://img.shields.io/badge/GitHub-hooosberg%2FAgentLimb-blue?style=flat-square&logo=github)](https://github.com/hooosberg/AgentLimb)
+[![Platforms](https://img.shields.io/badge/Platforms-Windows%20%7C%20macOS%20%7C%20Linux-555?style=flat-square)](#quick-start)
 
 **English** · [简体中文](./README.zh-CN.md)
 
-**Official Website → https://agentlimb.com/** · [Download latest](https://github.com/hooosberg/AgentLimb/releases/latest) · [Blog & Tutorials](https://hooosberg.com/apps/agentlimb/)
+**[Install on Chrome Web Store (5.0★)](https://chromewebstore.google.com/detail/agentlimb/hldldfepjhljhbcneojddjkkodkjglof)** · **[Official Website](https://agentlimb.com/)** · [Offline Releases](https://github.com/hooosberg/AgentLimb/releases/latest) · [Tutorials](https://hooosberg.com/en/apps/agentlimb/)
 
-Current source version: **0.9.0 / l23** (see [CHANGELOG.md](./CHANGELOG.md)).
+Current version: **v0.9.0 / l23** · **MIT Open Source (Free for personal & commercial use)** (see [CHANGELOG.md](./CHANGELOG.md)).
 
-A universal browser-control extension: it gives any MCP-capable agent hands, so it can drive your Chrome.
+**AgentLimb is a cross-platform, MIT open-source Chrome extension + 100% local MCP bridge (`127.0.0.1`) that lets any MCP-capable AI agent control your real Chrome browser.** Works out of the box with **Claude Code, OpenAI Codex, Cursor, Antigravity, Windsurf, Trae, Tencent WorkBuddy, Doubao MCP, Cline, Roo Code**, and any standard MCP client — across **Windows, macOS, and Linux** (Chrome / Edge / Brave / Arc).
+
+### Why AgentLimb?
+
+- **MIT Open Source & 100% Local**: Standard OSI MIT license (safe for personal and commercial use), zero cloud relay, zero telemetry, zero npm runtime dependencies.
+- **Official Chrome Web Store Extension (5.0★ · 560+ users)**: One-click install from the Chrome Web Store, or load the offline zip in Developer Mode.
+- **Real Logged-In Browser & Background Multi-Tab Control**: Keeps all your cookies, sessions, and extensions intact. Operates multiple background tabs concurrently inside an orange `AgentLimb` tab group via focus emulation — **never steals your foreground focus**.
+- **Native Background File Upload (`upload_file`)**: Upload videos, images, and multi-file batches directly into `<input type="file">` without popping up OS file dialogs — built for real-world content publishing, form filling, and batch workflows.
+- **Multi-Profile Routing + Complete 17-Tool Native Set**: Control multiple Chrome profiles simultaneously via the `browser` parameter, with built-in network capture (`read_network_requests`), console logs (`read_console_messages`), JS eval (`javascript_eval`), accessibility tree (`read_page` / `find`), `wait`, and `browser_batch` (up to 20 actions in one call).
+
+### Comparison with Other Browser MCP Tools
+
+| Feature | **AgentLimb (v0.9.0)** | Playwright / Puppeteer MCP | Typical Single-Tab Extension MCP |
+|---|---|---|---|
+| **License** | **MIT (Free & Commercial OK)** | Apache-2.0 / MIT | Varies |
+| **Chrome Web Store** | **Yes (5.0★ · 560+ users)** | No (CLI / Headless) | Often unpacked only |
+| **Reuse Real Logins / Cookies** | **Yes (your daily Chrome)** | No (clean headless profile) | Yes |
+| **Multi-Tab Background Control** | **Yes (non-intrusive, no focus steal)** | Headless only | Usually foreground-bound |
+| **Multi-Chrome Profile Routing** | **Yes (native `browser` param)** | Manual launch args | Rarely supported |
+| **Silent Background File Upload** | **Yes (`upload_file`, no OS dialog)** | Yes (headless only) | Rarely supported |
+| **Network & Console Capture** | **Yes (200-entry ring buffer)** | Yes | Partial |
+| **Universal AI Compatibility** | **Any MCP client (IDE & Chat Agents)** | Any MCP client | Often tied to one IDE |
 
 **Copying the prompt is the whole first-time authorization.** Enabling and trusting MCP stays with the agent's own software. Inside the 30-minute window that Copy opens, the first AI to connect is trusted automatically — no confirmation page, no pairing code. The side panel teaches you the copy step while unpaired, and becomes the chat window once connected.
 The panel is optional: the agent works either way, in its own background tab, without disturbing the page you are reading.
@@ -17,6 +40,9 @@ The panel is optional: the agent works either way, in its own background tab, wi
 ---
 
 ## Quick start
+
+> **Recommended:** Install directly from the **[Chrome Web Store](https://chromewebstore.google.com/detail/agentlimb/hldldfepjhljhbcneojddjkkodkjglof)**, open the AgentLimb side panel, click **"Copy connection prompt"**, and paste it to your AI agent (your agent will automatically install `~/.agentlimb` and configure MCP).  
+> Prefer manual CLI / offline setup? Follow the steps below:
 
 ```bash
 # 1. Check Node.js >=18, then install the local MCP host and print the config JSON
@@ -120,8 +146,7 @@ The archived 0.2 line used HTTP polling for its control path, and every hop cost
 | 4 | Only the foreground tab could be operated | `Emulation.setFocusEmulationEnabled` plus auto-mute, so **background tabs are operable** without stealing focus |
 | 5 | Fixed-quality PNG screenshots, frequently over the size limit | Adaptive JPEG quality (75→10), ~1.2MB base64 budget |
 | 6 | One tool call per step, RTT stacking up | `browser_batch` submits up to 20 actions in one call |
-| 7 | Four task tools (`task_plan` / `task_step_done` / `task_complete` / `task_fail`) plus side-panel progress rendering, all overhead | **The whole progress mechanism is gone** (15 browser tools, plus local `say` and `ping`) |
-| 8 | Three muscle-memory tools permanently in the catalog | Removed here |
+| 7 | Four task tools (`task_plan` / `task_step_done` / `task_complete` / `task_fail`) plus side-panel progress rendering, all overhead | **Removed for minimal overhead** (15 lean browser tools, plus local `say` and `ping`) |
 
 Other details: every CDP command has a timeout; console/network are captured continuously on the persistent session (200-entry ring buffer); password and sensitive fields are redacted inside the a11y tree; same-origin iframes and shadow DOM are walked into the tree with coordinate offsets.
 
