@@ -214,6 +214,8 @@ tests/                         Node 原生 test runner，含端到端协议测�
 不再更新；旧版保留任务进度机制、HTTP 轮询桥接、
 12 语言 i18n 与 agentlimb.com 官网。
 
+> **可选黄金搭档 — 跨会话浏览器“肌肉记忆”（[SOP.md](https://github.com/hooosberg/SOP.md) · [技术白皮书](https://hooosberg.com/sop/)）**：AgentLimb 与 `SOP.md` 完全脱耦合、各自独立，但组合使用效果显著倍增。AgentLimb 专注做 AI 的真实浏览器双手；按需搭配 `SOP.md`，即可用纯文本 DAG 流程、断点续跑与衰减痕量记忆（`trails.log`）跨会话记住多步操作与平台避坑规律，大幅提升重复性网页任务的稳定性与复用率，无需每次对话重新教 AI。
+
 ## 链接
 
 | | |

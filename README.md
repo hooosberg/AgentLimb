@@ -209,6 +209,8 @@ tests/                         Node's native test runner, including end-to-end p
 `main` in this repository is the maintained line (the contents of this working tree). The 0.2 era version (cowork_local) is archived on the
 [`archive/cowork-local`](https://github.com/hooosberg/AgentLimb/tree/archive/cowork-local) branch and is no longer updated. The old line retains its task progress mechanism, HTTP polling bridge, 12-language i18n and agentlimb.com site.
 
+> **Optional Companion — Cross-Session Browser "Muscle Memory" ([SOP.md](https://github.com/hooosberg/SOP.md) · [Whitepaper](https://hooosberg.com/sop/))**: AgentLimb and `SOP.md` are completely decoupled and usable independently, yet work even better together. AgentLimb stays lean as your AI's browser hands; pairing it with `SOP.md` adds plain-text DAG workflows, resumable checkpoints, and cross-session rate-limit/pitfall memory (`trails.log`) so recurring multi-step browser tasks run far more reliably without re-explaining steps every session.
+
 ## Links
 
 | | |

@@ -176,6 +176,14 @@ const text = (key) => ({
     : '开启（默认）：你装了 MCP 宿主的 AI 工具一连上就受信，不用再点复制提示词。关闭后每个新 AI 都要先点一次复制。已授权的 AI 随时可在「已连接」里移除。',
   aboutRow: english ? 'About AgentLimb' : '关于 AgentLimb',
   about: english ? 'AgentLimb connects AI assistants to Chrome so they can view pages and perform browser tasks with your authorization. Everything stays on your machine.' : 'AgentLimb 把 AI 助手连接到 Chrome，让它在你的授权下查看页面并执行浏览器任务。所有数据都留在本机。',
+  sopCardTitle: english ? 'Optional Companion: SOP.md (Cross-Session Muscle Memory)' : '可选搭档：SOP.md 跨会话“肌肉记忆”',
+  sopCardDesc: english
+    ? 'AgentLimb gives your AI browser hands; SOP.md is a decoupled plain-text workflow spec for multi-step procedures, resumable checkpoints, and rate-limit memory. Completely independent, stronger together.'
+    : 'AgentLimb 专注浏览器双手，SOP.md 是完全解耦的纯文本流程记忆规范（记录多步操作、断点续跑与避坑规律），各自独立、搭配更强。',
+  sopCopyPrompt: english ? 'Copy SOP.md setup prompt' : '复制 SOP.md 搭配提示词',
+  sopCopySuccess: english ? 'Copied. Paste to your AI to optionally pair AgentLimb with SOP.md workflows.' : '已复制：粘贴给 AI 即可按需搭配 SOP.md 沉淀跨会话浏览器流程。',
+  sopWhitepaper: english ? 'Spec' : '白皮书',
+  sopPromptTemplate: 'I want to pair AgentLimb with the open plain-text workflow specification SOP.md (https://github.com/hooosberg/SOP.md · https://hooosberg.com/sop/) as cross-session procedural memory ("muscle memory") for recurring multi-step browser tasks. Please inspect the SOP.md v0.3 spec and help me set up a lightweight local sop-workspace.yaml and trails.log for my recurring browser workflows.',
   version: english ? 'Version' : '版本',
   updateIdle: english ? 'Check GitHub for the latest release' : '检查是否有新版本发布',
   checkUpdate: english ? 'Check for updates' : '检查更新',
@@ -957,6 +965,17 @@ async function checkForUpdates() {
 }
 
 els.btnCheckUpdate.addEventListener('click', () => { void checkForUpdates(); });
+
+const btnCopySopPrompt = $('btn-copy-sop-prompt');
+const sopCopyFeedback = $('sop-copy-feedback');
+if (btnCopySopPrompt && sopCopyFeedback) {
+  btnCopySopPrompt.addEventListener('click', async () => {
+    const ok = await copyText(text('sopPromptTemplate'));
+    sopCopyFeedback.hidden = false;
+    sopCopyFeedback.dataset.ok = ok ? 'true' : 'false';
+    sopCopyFeedback.textContent = ok ? text('sopCopySuccess') : text('copyFailed');
+  });
+}
 
 async function copyText(text) {
   try {

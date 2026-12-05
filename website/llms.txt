@@ -25,7 +25,7 @@
 
 - **Official Technical Whitepaper**: https://hooosberg.com/sop/
 - **GitHub Repository**: https://github.com/hooosberg/SOP.md (Spec: CC BY 4.0 · Code: Apache 2.0 · Zenodo DOI `10.5281/zenodo.24857582`)
-- **Synergy**: AgentLimb provides local MCP browser hands; `SOP.md` v0.3 provides the cross-session procedural brain — static Layered Composition DAG contracts (`*.sop.md`), resumable `run.yaml` checkpoints, and exponential half-life stigmergic trail decay (`trails.log`) to track rate-limit cooldowns and hard vetoes across sessions.
+- **Synergy (Decoupled Browser Hands + Workflow Memory)**: AgentLimb and `SOP.md` are completely decoupled and independent, yet naturally complementary. AgentLimb gives any MCP AI agent real browser hands; pairing it with `SOP.md` v0.3 adds cross-session procedural "muscle memory" — plain-text DAG workflows (`*.sop.md`), resumable `run.yaml` checkpoints, and exponential-decay trail memory (`trails.log`) to dramatically improve reliability on recurring multi-step browser tasks, rate-limit cooldowns, and platform pitfalls.
 
 ## Note on Legacy Versions
 
