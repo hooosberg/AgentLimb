@@ -220,7 +220,8 @@ tests/                         Node 原生 test runner，含端到端协议测�
 |---|---|
 | 独立官网 | https://agentlimb.com/ |
 | GitHub | https://github.com/hooosberg/AgentLimb |
-| 博客详情与中文教程（湖森堡） | https://hooosberg.com/apps/agentlimb/ |
+| 黄金搭档流程记忆规范（`SOP.md`） | https://hooosberg.com/sop/ · https://github.com/hooosberg/SOP.md |
+| 博客详情与产品矩阵（湖森堡） | https://hooosberg.com/apps/agentlimb/ · https://hooosberg.com/apps/ |
 
 **觉得 AgentLimb 好用，就请去 GitHub 点个 ⭐ Star**——这是对独立开发最大的鼓励，
 也决定这个项目会不会继续更新：https://github.com/hooosberg/AgentLimb

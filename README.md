@@ -215,6 +215,7 @@ tests/                         Node's native test runner, including end-to-end p
 |---|---|
 | Official Website | https://agentlimb.com/ |
 | GitHub | https://github.com/hooosberg/AgentLimb |
-| Blog & Tutorials (Hooosberg) | https://hooosberg.com/en/apps/agentlimb/ |
+| Companion Workflow Spec (`SOP.md`) | https://hooosberg.com/sop/ · https://github.com/hooosberg/SOP.md |
+| Blog & Products (Hooosberg) | https://hooosberg.com/en/apps/agentlimb/ · https://hooosberg.com/en/apps/ |
 
 **If AgentLimb is useful to you, please ⭐ star it on GitHub** — it is the biggest encouragement for an independent developer, and it decides whether this project keeps shipping: https://github.com/hooosberg/AgentLimb

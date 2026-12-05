@@ -21,6 +21,12 @@
 5. **Zero-Friction 30-Second Setup**: Install from Chrome Web Store → open side panel → click "Copy connection prompt" and paste to your AI agent (no pairing code, no `npx` package required; zero npm runtime dependencies).
 6. **100% Local Privacy**: Communicates strictly over `127.0.0.1:8765-8780` via persistent SSE/POST. Zero cloud relay, zero telemetry, zero cookie uploads.
 
+## Companion Open Specification (`SOP.md`)
+
+- **Official Technical Whitepaper**: https://hooosberg.com/sop/
+- **GitHub Repository**: https://github.com/hooosberg/SOP.md (Spec: CC BY 4.0 · Code: Apache 2.0 · Zenodo DOI `10.5281/zenodo.24857582`)
+- **Synergy**: AgentLimb provides local MCP browser hands; `SOP.md` v0.3 provides the cross-session procedural brain — static Layered Composition DAG contracts (`*.sop.md`), resumable `run.yaml` checkpoints, and exponential half-life stigmergic trail decay (`trails.log`) to track rate-limit cooldowns and hard vetoes across sessions.
+
 ## Note on Legacy Versions
 
 Older pre-0.3 versions (`v0.0.1` / `v0.2`) included experimental "muscle memory" replay tools and required unpacked installation. Those legacy features have been removed in the current `v0.9.x` line in favor of a lean, universal, MIT-licensed browser control MCP bridge published on the Chrome Web Store.
