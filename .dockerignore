@@ -1,0 +1,16 @@
+.git
+.github
+.DS_Store
+node_modules
+dist
+docs
+assets
+icons
+scripts
+tests
+ui
+website
+忽略上传
+*.zip
+*.crx
+*.log

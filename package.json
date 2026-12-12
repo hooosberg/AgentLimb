@@ -1,0 +1,38 @@
+{
+  "name": "agentlimb",
+  "version": "0.9.3",
+  "agentlimbBuild": "l26",
+  "license": "MIT",
+  "homepage": "https://agentlimb.com/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/hooosberg/AgentLimb.git"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "chrome-extension",
+    "browser-automation",
+    "ai-agent",
+    "multi-tab",
+    "claude-code",
+    "cursor",
+    "codex",
+    "workbuddy"
+  ],
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test --test-force-exit --test-concurrency=1 tests/*.test.mjs",
+    "package": "node scripts/package.mjs",
+    "bench": "node scripts/pairing-bench.mjs",
+    "monkey": "node scripts/pairing-monkey.mjs",
+    "monkey:panel": "node scripts/panel-monkey.mjs",
+    "smoke:panel": "node scripts/smoke-client-list.mjs",
+    "mcp": "node bin/agentlimb.mjs mcp",
+    "bridge": "node bin/agentlimb.mjs bridge"
+  }
+}
