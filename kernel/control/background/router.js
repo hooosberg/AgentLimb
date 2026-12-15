@@ -58,11 +58,16 @@ export function createRouter({ debugger: dbg, indicator, marker = null, pageMess
    * The tab the agent is working on. Calls without a tabId stick to it instead of
    * following whatever tab the user happens to be looking at, so switching to
    * another tab (a video, a chat…) never redirects the agent's next action.
+   *
+   * When multiple concurrent sessions/channels share the same browser, each
+   * channelKey (bridge port) tracks its own sticky tab so omitted tabIds never
+   * cross-talk onto another agent's tab.
    */
   let agentTabId = null;
+  const channelAgentTabs = new Map();
 
   // ── helpers ────────────────────────────────────────────────────────────────
-  async function resolveTab(tabId) {
+  async function resolveTab(tabId, channelKey = null) {
     if (tabId != null) {
       let tab;
       try {
@@ -73,25 +78,32 @@ export function createRouter({ debugger: dbg, indicator, marker = null, pageMess
       // A tab created microseconds ago reports url:'' until the navigation
       // commits. Waiting here makes every tool usable right after tab_new.
       if (!tab.url) tab = (await waitForTabUrl(tabId, { timeoutMs: 4000 })) || tab;
-      return claim(tab);
+      return claim(tab, channelKey);
+    }
+    if (channelKey != null && channelAgentTabs.has(channelKey)) {
+      const ownId = channelAgentTabs.get(channelKey);
+      const stickyOwn = await chrome.tabs.get(ownId).catch(() => null);
+      if (stickyOwn) return claim(stickyOwn, channelKey);
+      channelAgentTabs.delete(channelKey);
     }
     if (agentTabId != null) {
       const sticky = await chrome.tabs.get(agentTabId).catch(() => null);
-      if (sticky) return claim(sticky);
+      if (sticky) return claim(sticky, channelKey);
       agentTabId = null; // closed: fall back to what the user is looking at
     }
     const [active] = await chrome.tabs.query({ active: true, currentWindow: true });
     if (!active) {
       const [any] = await chrome.tabs.query({ active: true });
       if (!any) throw new Error('no active tab available');
-      return claim(any);
+      return claim(any, channelKey);
     }
-    return claim(active);
+    return claim(active, channelKey);
   }
 
   /** Remember the agent's tab and show it on the tab strip (cosmetic, never throws). */
-  function claim(tab) {
+  function claim(tab, channelKey = null) {
     agentTabId = tab.id;
+    if (channelKey != null) channelAgentTabs.set(channelKey, tab.id);
     if (marker) void marker.mark(tab);
     return tab;
   }
@@ -462,9 +474,9 @@ export function createRouter({ debugger: dbg, indicator, marker = null, pageMess
 
   // ── tool implementations ───────────────────────────────────────────────────
   const tools = {
-    async tabs_context({ tabId } = {}) {
+    async tabs_context({ tabId } = {}, channelKey = null) {
       if (tabId != null) {
-        const tab = await resolveTab(tabId);
+        const tab = await resolveTab(tabId, channelKey);
         return { ok: true, tab: describeTab(tab) };
       }
       const tabs = await chrome.tabs.query({});
@@ -486,7 +498,7 @@ export function createRouter({ debugger: dbg, indicator, marker = null, pageMess
       };
     },
 
-    async tab_new({ url, active = false } = {}) {
+    async tab_new({ url, active = false } = {}, channelKey = null) {
       let targetUrl = url || 'about:blank';
       if (targetUrl !== 'about:blank' && !/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(targetUrl)) {
         targetUrl = `https://${targetUrl}`;
@@ -507,6 +519,7 @@ export function createRouter({ debugger: dbg, indicator, marker = null, pageMess
       const tab = (await waitForTabUrl(created.id, { timeoutMs: url ? 10000 : 1500 })) || created;
       if (/^https?:/i.test(tab.url || targetUrl)) freshSessionTabs.add(tab.id);
       agentTabId = tab.id;
+      if (channelKey != null) channelAgentTabs.set(channelKey, tab.id);
       return { ok: true, tab: describeTab(tab), group: { id: groupId, title: 'AgentLimb', color: 'orange' } };
     },
 
@@ -516,18 +529,21 @@ export function createRouter({ debugger: dbg, indicator, marker = null, pageMess
       freshSessionTabs.delete(tabId);
       isolatedWorlds.delete(tabId);
       if (agentTabId === tabId) agentTabId = null;
+      for (const [k, v] of channelAgentTabs) {
+        if (v === tabId) channelAgentTabs.delete(k);
+      }
       return { ok: true, closed: tabId };
     },
 
-    async tab_activate({ tabId }) {
-      const tab = await resolveTab(tabId);
+    async tab_activate({ tabId }, channelKey = null) {
+      const tab = await resolveTab(tabId, channelKey);
       await chrome.windows.update(tab.windowId, { focused: true });
       await chrome.tabs.update(tabId, { active: true });
       return { ok: true, tab: describeTab(await chrome.tabs.get(tabId)) };
     },
 
-    async read_page({ tabId, filter, depth, limit } = {}) {
-      const tab = await resolveTab(tabId);
+    async read_page({ tabId, filter, depth, limit } = {}, channelKey = null) {
+      const tab = await resolveTab(tabId, channelKey);
       assertInjectable(tab);
       const res = await pageMessage(tab, {
         type: 'AGENTLIMB_READ_PAGE',
@@ -544,8 +560,8 @@ export function createRouter({ debugger: dbg, indicator, marker = null, pageMess
       };
     },
 
-    async find({ tabId, query, selector, limit } = {}) {
-      const tab = await resolveTab(tabId);
+    async find({ tabId, query, selector, limit } = {}, channelKey = null) {
+      const tab = await resolveTab(tabId, channelKey);
       assertInjectable(tab);
       const res = await pageMessage(tab, {
         type: 'AGENTLIMB_FIND',
@@ -555,8 +571,8 @@ export function createRouter({ debugger: dbg, indicator, marker = null, pageMess
       return { ok: true, count: res.count, matches: res.matches };
     },
 
-    async computer(args = {}) {
-      const tab = await resolveTab(args.tabId);
+    async computer(args = {}, channelKey = null) {
+      const tab = await resolveTab(args.tabId, channelKey);
       assertInjectable(tab);
       const action = args.action;
 
@@ -653,8 +669,8 @@ export function createRouter({ debugger: dbg, indicator, marker = null, pageMess
       return { ok: true, ...point, action };
     },
 
-    async form_input({ tabId, ref, selector, value } = {}) {
-      const tab = await resolveTab(tabId);
+    async form_input({ tabId, ref, selector, value } = {}, channelKey = null) {
+      const tab = await resolveTab(tabId, channelKey);
       assertInjectable(tab);
       const res = await pageMessage(tab, {
         type: 'AGENTLIMB_FORM_INPUT',
@@ -664,11 +680,11 @@ export function createRouter({ debugger: dbg, indicator, marker = null, pageMess
       return res;
     },
 
-    async upload_file({ tabId, ref, selector, files, timeout = 1500 } = {}) {
+    async upload_file({ tabId, ref, selector, files, timeout = 1500 } = {}, channelKey = null) {
       if (!Array.isArray(files) || files.length === 0 || !files.every((f) => typeof f === 'string' && f.trim())) {
         throw new Error('upload_file requires a non-empty files array of absolute paths');
       }
-      const tab = await resolveTab(tabId);
+      const tab = await resolveTab(tabId, channelKey);
       assertInjectable(tab);
       await prepareForInput(tab, { showCursor: false });
 
@@ -806,8 +822,8 @@ export function createRouter({ debugger: dbg, indicator, marker = null, pageMess
       }
     },
 
-    async navigate({ url, tabId, waitForLoad = true, timeout = 15000 } = {}) {
-      const tab = await resolveTab(tabId);
+    async navigate({ url, tabId, waitForLoad = true, timeout = 15000 } = {}, channelKey = null) {
+      const tab = await resolveTab(tabId, channelKey);
       const previousUrl = tab.url || '';
       const stripHash = (u) => String(u || '').split('#')[0];
       if (url === 'back') {
@@ -840,8 +856,8 @@ export function createRouter({ debugger: dbg, indicator, marker = null, pageMess
       return { ok: true, url: targetUrl };
     },
 
-    async javascript_eval({ expression, tabId, timeout = 15000 } = {}) {
-      const tab = await resolveTab(tabId);
+    async javascript_eval({ expression, tabId, timeout = 15000 } = {}, channelKey = null) {
+      const tab = await resolveTab(tabId, channelKey);
       assertInjectable(tab);
       const evalTimeout = Math.max(1000, Math.min(Number.isFinite(Number(timeout)) ? Number(timeout) : 15000, 25000));
       let result;
@@ -865,8 +881,8 @@ export function createRouter({ debugger: dbg, indicator, marker = null, pageMess
       return { ok: true, result: result.result?.value };
     },
 
-    async wait({ tabId, selector, text, condition, timeout } = {}) {
-      const tab = await resolveTab(tabId);
+    async wait({ tabId, selector, text, condition, timeout } = {}, channelKey = null) {
+      const tab = await resolveTab(tabId, channelKey);
       assertInjectable(tab);
       const res = await pageMessage(tab, {
         type: 'AGENTLIMB_WAIT',
@@ -875,19 +891,19 @@ export function createRouter({ debugger: dbg, indicator, marker = null, pageMess
       return res;
     },
 
-    async read_console_messages({ tabId, limit, level } = {}) {
-      const tab = await resolveTab(tabId);
+    async read_console_messages({ tabId, limit, level } = {}, channelKey = null) {
+      const tab = await resolveTab(tabId, channelKey);
       const items = dbg.readConsole(tab.id, { limit, level });
       return { ok: true, count: items.length, messages: items };
     },
 
-    async read_network_requests({ tabId, limit, urlFilter } = {}) {
-      const tab = await resolveTab(tabId);
+    async read_network_requests({ tabId, limit, urlFilter } = {}, channelKey = null) {
+      const tab = await resolveTab(tabId, channelKey);
       const items = dbg.readNetwork(tab.id, { limit, urlFilter });
       return { ok: true, count: items.length, requests: items };
     },
 
-    async browser_batch({ actions } = {}) {
+    async browser_batch({ actions } = {}, channelKey = null) {
       if (!Array.isArray(actions) || !actions.length) throw new Error('browser_batch requires actions[]');
       if (actions.length > 20) throw new Error('browser_batch supports at most 20 actions');
       const results = [];
@@ -899,7 +915,7 @@ export function createRouter({ debugger: dbg, indicator, marker = null, pageMess
           continue;
         }
         try {
-          const result = await fn(entry.args || {});
+          const result = await fn(entry.args || {}, channelKey);
           results.push({ tool: name, ...result });
         } catch (error) {
           results.push({ tool: name, ok: false, error: error.message });
@@ -915,10 +931,10 @@ export function createRouter({ debugger: dbg, indicator, marker = null, pageMess
     },
   };
 
-  async function execute(toolName, args = {}) {
+  async function execute(toolName, args = {}, { channelKey = null } = {}) {
     const fn = tools[toolName];
     if (!fn) throw new Error(`unknown tool: ${toolName}`);
-    return fn(args);
+    return fn(args, channelKey);
   }
 
   return {
@@ -938,10 +954,16 @@ export function createRouter({ debugger: dbg, indicator, marker = null, pageMess
       }
       driving.clear();
       agentTabId = null;
+      channelAgentTabs.clear();
       if (marker) void marker.clear();
     },
-    resetAgentTab() {
+    resetAgentTab(channelKey = null) {
+      if (channelKey != null) {
+        channelAgentTabs.delete(channelKey);
+        return;
+      }
       agentTabId = null;
+      channelAgentTabs.clear();
     },
     get agentTabId() { return agentTabId; },
   };

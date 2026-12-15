@@ -10,9 +10,9 @@
 
 **[Install on Chrome Web Store (5.0★)](https://chromewebstore.google.com/detail/agentlimb/hldldfepjhljhbcneojddjkkodkjglof)** · **[Official Website](https://agentlimb.com/)** · [Offline Releases](https://github.com/hooosberg/AgentLimb/releases/latest) · [Guide & Examples](https://hooosberg.com/en/apps/agentlimb/?utm_source=agentlimb&utm_medium=readme) · [Video Courses](https://hooosberg.com/en/courses/?utm_source=agentlimb&utm_medium=readme)
 
-Current version: **v0.9.4 / l27** · **MIT Open Source (Free for personal & commercial use)** (see [CHANGELOG.md](./CHANGELOG.md)).
+Current version: **v0.9.5 / l28** · **MIT Open Source (Free for personal & commercial use)** (see [CHANGELOG.md](./CHANGELOG.md)).
 
-> **What's new in v0.9.4 / l27**: Adds a 3-second SSE transient-disconnect grace period and 35-second heartbeat zombie-connection reaper, 1.5s dynamic-mount retry with enabled-input preference for `upload_file`, and configurable `timeoutMs` with non-blocking timeout guidance in `javascript_eval` (121/121 tests passing).
+> **What's new in v0.9.5 / l28**: True multi-agent concurrency for sibling sessions sharing a Chrome profile (per-tab `toolLanes` without `waitingTools` 65s starvation), per-channel sticky `agentTabId` isolation, automatic `discover()` wake-up after `TASK_IDLE_MS`, and actionable `browser busy` queue-expiry reporting (125/125 tests passing).
 
 **AgentLimb is a cross-platform, MIT open-source Chrome extension + 100% local MCP bridge (`127.0.0.1`) that lets any MCP-capable AI agent control your real Chrome browser.** Works out of the box with **Claude Code, OpenAI Codex, Cursor, Antigravity, Windsurf, Trae, Tencent WorkBuddy, Doubao MCP, Cline, Roo Code**, and any standard MCP client across **Windows, macOS, and Linux** (Chrome / Edge / Brave / Arc).
 
@@ -26,7 +26,7 @@ Current version: **v0.9.4 / l27** · **MIT Open Source (Free for personal & comm
 
 ### Comparison with Other Browser MCP Tools
 
-| Feature | **AgentLimb (v0.9.4)** | Playwright / Puppeteer MCP | Typical Single-Tab Extension MCP |
+| Feature | **AgentLimb (v0.9.5)** | Playwright / Puppeteer MCP | Typical Single-Tab Extension MCP |
 |---|---|---|---|
 | **License** | **MIT (Free & Commercial OK)** | Apache-2.0 / MIT | Varies |
 | **Chrome Web Store** | **Yes (5.0★ · 560+ users)** | No (CLI / Headless) | Often unpacked only |
@@ -135,7 +135,7 @@ The extension connects up to six MCP hosts at once and keeps their trust separat
 - **The AI's replies come back to the same window** (the `say` tool); the work in between folds into one "ran N steps" row that expands on click, so the transcript is never flooded with logs.
 - **In-page control feedback**: a glowing outline plus a ghost cursor, so whichever tab you are in, you can see which tab the agent is touching.
 - **Per-client trust is kept separately**: a dropped connection or an exiting MCP process only marks the client offline; removing it in settings is what revokes that client's trust.
-- **One controller, serial execution**: another trusted client never takes control just by starting up or handshaking. The user can switch while idle; a busy switch is refused. A newly paired client waits for the current task to finish before taking over. `ping` only checks, it never takes control.
+- **Per-client isolation & true same-client multi-session parallelism**: distinct trusted clients never preempt each other while busy (user switches only while idle; newly paired clients wait for the current task to finish). Sibling sessions sharing the same trusted `clientId` execute concurrently across distinct tabs via per-tab `toolLanes` (same-tab calls still serialize safely, and default sticky `agentTabId` is isolated per channel). `ping` only checks, it never takes control.
 
 ## Efficiency design (the key fixes against the reference implementation)
 

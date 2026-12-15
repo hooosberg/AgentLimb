@@ -9,9 +9,9 @@
 
 **[Chrome 应用商店一键安装 (5.0★)](https://chromewebstore.google.com/detail/agentlimb/hldldfepjhljhbcneojddjkkodkjglof)** · **[独立官网](https://agentlimb.com/)** · [离线压缩包](https://github.com/hooosberg/AgentLimb/releases/latest) · [中文教程与配置文档](https://hooosberg.com/apps/agentlimb/?utm_source=agentlimb&utm_medium=readme) · [B 站实战课（¥549 三课合集）](https://hooosberg.com/courses/?utm_source=agentlimb&utm_medium=readme)
 
-当前版本：**v0.9.4 / l27** · **标准 MIT 开源协议（个人与商业均可免费使用）**（变更记录见 [CHANGELOG.md](./CHANGELOG.md)）。
+当前版本：**v0.9.5 / l28** · **标准 MIT 开源协议（个人与商业均可免费使用）**（变更记录见 [CHANGELOG.md](./CHANGELOG.md)）。
 
-> **v0.9.4 / l27 更新亮点**：落地 SSE 3 秒瞬断宽限期与 35 秒心跳僵尸连接自动回收、`upload_file` 1.5 秒动态挂载重试与非 `disabled` 有效节点优先匹配，以及 `javascript_eval` 可控 `timeoutMs` 与超时非阻塞引导（121/121 全绿）。
+> **v0.9.5 / l28 更新亮点**：实现同客户端多 Agent/多会话跨标签真并行调度（彻底根治多会话并发撞车掉入 `waitingTools` 饿死 65 秒问题）、按通道端口隔离默认粘性标签防串台、`discover()` 巡检自动唤醒空闲过期队列，并提前回报可读的 `browser busy` 排队超时原因（125/125 全绿）。
 
 **AgentLimb 是一款跨平台、MIT 开源的 Chrome 浏览器控制扩展 + 纯本地 MCP 宿主（`127.0.0.1`），让任意支持 MCP 的 AI 智能体都能直接操控你正在使用的真实浏览器。**  
 无差别通用适配 **腾讯 WorkBuddy、豆包 MCP、Claude Code、OpenAI Codex、Cursor、Antigravity、Windsurf、Trae、Cline、Roo Code** 等全部标准 MCP 客户端，支持 **Windows / macOS / Linux**（Chrome / Edge / Brave / Arc）。
@@ -26,7 +26,7 @@
 
 ### 与同类浏览器控制 MCP 工具对比
 
-| 维度 | **AgentLimb (v0.9.4)** | Playwright / Puppeteer MCP | 常规单标签扩展 MCP |
+| 维度 | **AgentLimb (v0.9.5)** | Playwright / Puppeteer MCP | 常规单标签扩展 MCP |
 |---|---|---|---|
 | **开源协议** | **MIT（免费、可商用）** | Apache-2.0 / MIT | 不一 |
 | **Chrome 应用商店** | **已上架（5.0★ · 560+ 用户）** | 无（CLI/无头浏览器） | 多数仅支持手动解压 |
@@ -136,7 +136,7 @@ npm test                         # 协议端到端测试（含模拟扩展）
   点开才展开，聊天流不被日志淹没。
 - **页面内的控制反馈**：辉光边框 + 幽灵光标，用户在哪个标签都能看到 AI 在动哪个标签。
 - **多客户端信任独立保留**：临时断线和 MCP 退出只标记离线；设置里的移除仅撤销所选客户端信任。
-- **单 controller 串行执行**：另一个已信任客户端不会因启动或握手自动抢控制。用户可在空闲时切换；忙碌时不强切。新配对客户端等待当前任务结束后接管。`ping` 只检查，不抢控制。
+- **多客户端隔离与同客户端多会话真并行**：不同 AI 客户端之间保持单 controller 串行保护，另一个已信任客户端不会因启动或握手自动抢控制，忙碌时不强切；同一受信任客户端的多个并发会话则按 `tab:<tabId>` 分桶真并行操作不同标签（同标签自动串行，默认粘性标签按通道独立隔离）。`ping` 只检查，不抢控制。
 
 ## 效率设计（对照参考实现的关键优化）
 

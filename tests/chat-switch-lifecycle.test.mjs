@@ -243,3 +243,144 @@ test('same-client multi-session switching does not drop peer channels and allows
   ]);
 });
 
+test('same-client multi-session channels drive different tabs truly in parallel without starving', async (t) => {
+  let releaseNav;
+  const navGate = new Promise((resolve) => { releaseNav = resolve; });
+  const { openPort, emit, executed, posts, ports } = await setupChatSwitch(t, async ({ tool, args }) => {
+    if (args.id === 'slow-nav-a') {
+      await navGate;
+      return { tool, tabId: args.tabId, done: 'a' };
+    }
+    return { tool, tabId: args.tabId, done: 'b' };
+  });
+
+  openPort(0);
+  await emit(0, { t: WIRE.HELLO, client: { id: 'workbuddy', name: 'WorkBuddy' } });
+  openPort(1);
+  await emit(1, { t: WIRE.HELLO, client: { id: 'workbuddy', name: 'WorkBuddy' } });
+
+  // Session A starts a slow navigate on tab 101 (in flight, activeTools > 0)
+  await emit(0, { t: WIRE.TOOL_CALL, tool_use_id: 'slow-nav-a', tool: 'navigate', args: { id: 'slow-nav-a', tabId: 101 }, client_id: 'workbuddy' });
+  // Session B immediately calls read_page on tab 202 while Session A is still in flight
+  await emit(1, { t: WIRE.TOOL_CALL, tool_use_id: 'fast-read-b', tool: 'read_page', args: { id: 'fast-read-b', tabId: 202 }, client_id: 'workbuddy' });
+  await tick();
+
+  // Session B must complete immediately without waiting for Session A or starving in waitingTools
+  const resB = posts.find((p) => p.t === WIRE.TOOL_RESULT && p.tool_use_id === 'fast-read-b');
+  assert.ok(resB, 'Session B tool must finish while Session A is still running');
+  assert.equal(resB.ok, true);
+  assert.equal(resB.port, ports[1]);
+  assert.equal(resB.result.done, 'b');
+
+  // Session A's in-flight tool must remain uninterrupted and finish cleanly on port 0
+  releaseNav();
+  await tick();
+  const resA = posts.find((p) => p.t === WIRE.TOOL_RESULT && p.tool_use_id === 'slow-nav-a');
+  assert.ok(resA, 'Session A tool must complete cleanly without browser control changed error');
+  assert.equal(resA.ok, true);
+  assert.equal(resA.port, ports[0]);
+  assert.equal(resA.result.done, 'a');
+  assert.equal(executed.length, 2);
+});
+
+test('same-client multi-session channels serialize cleanly on the same tab without starving', async (t) => {
+  const order = [];
+  let releaseFirst;
+  const firstGate = new Promise((resolve) => { releaseFirst = resolve; });
+  const { openPort, emit, posts, ports } = await setupChatSwitch(t, async ({ args }) => {
+    order.push(`start:${args.id}`);
+    if (args.id === 'tab-op-a') await firstGate;
+    order.push(`end:${args.id}`);
+    return { id: args.id };
+  });
+
+  openPort(0);
+  await emit(0, { t: WIRE.HELLO, client: { id: 'workbuddy', name: 'WorkBuddy' } });
+  openPort(1);
+  await emit(1, { t: WIRE.HELLO, client: { id: 'workbuddy', name: 'WorkBuddy' } });
+
+  await emit(0, { t: WIRE.TOOL_CALL, tool_use_id: 'tab-op-a', tool: 'javascript_eval', args: { id: 'tab-op-a', tabId: 303 }, client_id: 'workbuddy' });
+  await emit(1, { t: WIRE.TOOL_CALL, tool_use_id: 'tab-op-b', tool: 'javascript_eval', args: { id: 'tab-op-b', tabId: 303 }, client_id: 'workbuddy' });
+  await tick();
+
+  assert.deepEqual(order, ['start:tab-op-a'], 'second session on the same tab waits in per-tab lane');
+  releaseFirst();
+  await tick();
+  await tick();
+
+  assert.deepEqual(order, ['start:tab-op-a', 'end:tab-op-a', 'start:tab-op-b', 'end:tab-op-b']);
+  const resA = posts.find((p) => p.t === WIRE.TOOL_RESULT && p.tool_use_id === 'tab-op-a');
+  const resB = posts.find((p) => p.t === WIRE.TOOL_RESULT && p.tool_use_id === 'tab-op-b');
+  assert.equal(resA?.ok, true);
+  assert.equal(resA?.port, ports[0]);
+  assert.equal(resB?.ok, true);
+  assert.equal(resB?.port, ports[1]);
+});
+
+test('discover() wakes queued tools from another AI once an idle task lock expires past TASK_IDLE_MS', async (t) => {
+  const { bridge, openPort, emit, call, executed, posts, ports } = await setupChatSwitch(t);
+
+  openPort(0);
+  await emit(0, { t: WIRE.HELLO, client: { id: 'workbuddy', name: 'WorkBuddy' } });
+  openPort(2);
+  await emit(2, { t: WIRE.HELLO, client: { id: 'cursor', name: 'Cursor' } });
+
+  // WorkBuddy runs a tool and finishes WITHOUT calling say (leaves idle taskChannels lock)
+  await call(0, 'wb-no-say');
+  assert.equal(bridge.getStatus().operating, true);
+
+  // Different AI (Cursor) queues behind WorkBuddy's open task
+  await call(2, 'cursor-queued', 'read_page', Date.now() + 65000);
+  assert.deepEqual(executed.map((c) => c.args.id), ['wb-no-say']);
+
+  // Advance clock past TASK_IDLE_MS (30s) and run periodic discover()
+  const realNow = Date.now;
+  Date.now = () => realNow() + 31_000;
+  try {
+    await bridge.discover();
+    await tick();
+    assert.deepEqual(executed.map((c) => c.args.id), ['wb-no-say', 'cursor-queued']);
+    const cursorRes = posts.find((p) => p.t === WIRE.TOOL_RESULT && p.tool_use_id === 'cursor-queued');
+    assert.equal(cursorRes?.ok, true);
+    assert.equal(cursorRes?.port, ports[2]);
+  } finally {
+    Date.now = realNow;
+  }
+});
+
+test('router isolates sticky agentTabId per channelKey so concurrent sessions do not cross-talk', async () => {
+  const tabs = new Map([
+    [101, { id: 101, windowId: 1, active: false, url: 'https://agent-a.example', status: 'complete' }],
+    [102, { id: 102, windowId: 1, active: true, url: 'https://agent-b.example', status: 'complete' }],
+  ]);
+
+  globalThis.chrome = {
+    tabs: {
+      get: async (id) => tabs.get(id) || null,
+      query: async ({ active }) => (active ? [tabs.get(102)] : [...tabs.values()]),
+      update: async (id, patch) => {
+        const tab = tabs.get(id);
+        if (tab) Object.assign(tab, patch);
+        return tab;
+      },
+      sendMessage: async () => ({}),
+      onUpdated: { addListener: () => {}, removeListener: () => {} },
+    },
+  };
+
+  const router = createRouter({
+    debugger: { setFocusEmulation: () => {}, muteForControl: () => {}, restoreMute: () => {} },
+    indicator: null,
+  });
+
+  // Channel 8765 claims tab 101; channel 8766 claims tab 102
+  await router.execute('tabs_context', { tabId: 101 }, { channelKey: 8765 });
+  await router.execute('tabs_context', { tabId: 102 }, { channelKey: 8766 });
+
+  // Channel 8765 omits tabId: must stick to its own tab 101 instead of hijacking 102
+  const resA = await router.execute('navigate', { url: 'https://agent-a.example/next' }, { channelKey: 8765 });
+  assert.equal(resA.ok, true);
+  assert.equal(tabs.get(101).url, 'https://agent-a.example/next');
+  assert.equal(tabs.get(102).url, 'https://agent-b.example');
+});
+

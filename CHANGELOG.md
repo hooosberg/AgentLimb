@@ -11,6 +11,15 @@
 
 ---
 
+## 0.9.5 / l28 — 2026-12-16
+
+**多 Agent 真并行无饿死调度、通道级粘性标签隔离与队列过期自动唤醒**
+
+- **同客户端多会话真并行调度（`kernel/control/background/bridge-client.js`）**：当同一受信任 AI 客户端的多个并发会话共享同一 Chrome Profile 时，不再因对方工具在飞（`activeTools > 0`）被迫跌入 `waitingTools` 后卡死在 `taskChannels` 锁上饿死 65 秒；现直接分发至按 `tab:<tabId>` 隔离的 `toolLanes` 真并行执行（操作同一标签时仍自动串行保护，互不踩踏），并在 `drainWaiting()` 同步补齐同客户端放行逻辑。
+- **`discover()` 巡检自动唤醒过期排队 & 提前回报真实排队超时（`kernel/control/background/bridge-client.js`）**：补齐 `discover()` 在 `TASK_IDLE_MS`（30s）空闲到期后的 `drainWaiting()` 唤醒调用，彻底消除前序 AI 未调 `say` 导致跨客户端排队无人拉起的问题；排队超时定时器提前 `1500ms` 上报 `browser busy; queued action expired without execution`，避免被宿主机同刻 `65000ms` 定时器覆盖真实原因。
+- **按通道隔离默认粘性标签 `agentTabId`（`kernel/control/background/router.js` · `service-worker.js`）**：新增 `channelAgentTabs` 按桥接端口隔离各会话默认粘性标签（断连自动清理），避免多 Agent 并行时省略 `tabId` 误串到其他会话的标签页。
+- **全量回归测试通过（`tests/chat-switch-lifecycle.test.mjs`）**：新增 4 项多 Agent 并发与队列唤醒回归测试，全量 `125/125` 自动化测试全绿。
+
 ## 0.9.4 / l27 — 2026-12-15
 
 **SSE 瞬断宽限期、心跳僵尸连接回收、`upload_file` 动态挂载重试与 `javascript_eval` 可控超时**

@@ -30,9 +30,12 @@ function bootstrap() {
       setBusy(busy, operating);
       if (!snapshot.operating && !snapshot.busy) router.stopAllDriving();
     },
-    onToolCall: async ({ tool, args, timeoutMs }) => {
+    onChannelDrop: (port) => {
+      router.resetAgentTab?.(port);
+    },
+    onToolCall: async ({ tool, args, channelKey, timeoutMs }) => {
       return Promise.race([
-        router.execute(tool, args),
+        router.execute(tool, args, { channelKey }),
         new Promise((_, reject) =>
           setTimeout(() => reject(new Error(`tool ${tool} timed out after ${timeoutMs}ms`)), timeoutMs),
         ),

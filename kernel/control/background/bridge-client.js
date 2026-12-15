@@ -28,7 +28,7 @@ export const PANEL_WAIT_LIMITS = { replyMs: REPLY_TIMEOUT_MS, stopMs: STOP_TIMEO
  * @param ports override the scan range (tests use TEST_BRIDGE_PORTS so a real
  *        browser in the same machine cannot attach to a test host).
  */
-export function createBridgeClient({ onStatus, onToolCall, onAgentMessage, discoveryIntervalMs, ports } = {}) {
+export function createBridgeClient({ onStatus, onToolCall, onAgentMessage, onChannelDrop, discoveryIntervalMs, ports } = {}) {
   const candidates = ports?.length ? ports : BRIDGE_PORTS;
   const onboarding = createOnboardingWindow(chrome.storage.local);
   const clients = new Map();
@@ -89,6 +89,9 @@ export function createBridgeClient({ onStatus, onToolCall, onAgentMessage, disco
   }
 
   const live = (channel) => channel?.online && channels.get(channel.port) === channel;
+  const isSameClientChannel = (channel) => Boolean(
+    channel?.clientId && ((live(activeChannel) && activeChannel.clientId === channel.clientId) || channel.clientId === selectedId),
+  );
   const channelFor = (id) => live(activeChannel) && activeChannel.clientId === id ? activeChannel
     : [...channels.values()].find((channel) => live(channel) && channel.clientId === id);
   // Only a running task locks the browser. "Waiting for a reply" is a hint: the
@@ -338,6 +341,7 @@ export function createBridgeClient({ onStatus, onToolCall, onAgentMessage, disco
     // here can no longer report a result, so leaving it in the set would pin
     // the whole panel to "operating" forever.
     taskChannels.delete(channel); operatingChannels.delete(channel); channelOperatingCounts.delete(channel); taskIdleAt.delete(channel);
+    onChannelDrop?.(channel.port);
     discardWaiting(channel, 'AI connection closed; queued action was not executed');
     if (channel.clientId) unauthorized.delete(channel.clientId);
     if (preferredNext === channel) preferredNext = null;
@@ -387,7 +391,7 @@ export function createBridgeClient({ onStatus, onToolCall, onAgentMessage, disco
           }
         }
       }
-      chooseAvailable(); broadcast();
+      drainWaiting(); chooseAvailable(); broadcast();
     })().finally(() => { scanPromise = null; });
     return scanPromise;
   }
@@ -405,7 +409,35 @@ export function createBridgeClient({ onStatus, onToolCall, onAgentMessage, disco
   }
   function drainWaiting() {
     settleWaits();
-    if (locked()) return;
+    if (locked()) {
+      // Same-client sibling channels (e.g. multiple concurrent rooms/sessions of
+      // the same trusted AI client) must never starve behind an idle taskChannels
+      // lock or in-flight peer tool when they were queued (e.g. while `sending`).
+      if (!sending && live(activeChannel)) {
+        const sameItems = [...waitingTools.entries()].filter(([, entry]) =>
+          entry.channel.clientId === activeChannel.clientId);
+        if (sameItems.length > 0) {
+          const valid = [];
+          for (const [id, entry] of sameItems) {
+            waitingTools.delete(id); clearTimeout(entry.timer);
+            if (entry.deadline <= Date.now() || !live(entry.channel) || !clients.get(entry.channel.clientId)?.paired) {
+              const reason = entry.deadline <= Date.now()
+                ? 'queued action expired; it was not executed'
+                : 'AI connection closed; queued action was not executed';
+              void post({ t: WIRE.TOOL_RESULT, tool_use_id: id, ok: false, error: reason }, entry.channel).catch(() => {});
+            } else {
+              valid.push(entry);
+            }
+          }
+          if (valid.length > 0) {
+            if (activeTools === 0) activate(valid[0].channel);
+            for (const entry of valid) dispatchTool(entry.frame, entry.channel, entry.deadline);
+            broadcast();
+          }
+        }
+      }
+      return;
+    }
     if (preferredNext && live(preferredNext) && clients.get(preferredNext.clientId)?.paired) activate(preferredNext);
     preferredNext = null;
     const item = waitingTools.values().next().value;
@@ -429,11 +461,12 @@ export function createBridgeClient({ onStatus, onToolCall, onAgentMessage, disco
     }
     broadcast();
   }
-  function laneKeyForTool(tool, args, tabId) {
+  function laneKeyForTool(tool, args, tabId, channelKey = null) {
     if (tool === 'ping' || tool === 'tabs_context' || tool === 'tab_close') return null;
     if (tool === 'tab_new') return '__tab_new__';
     const targetTabId = tabId ?? args?.tabId;
-    return targetTabId != null ? `tab:${targetTabId}` : 'tab:sticky';
+    if (targetTabId != null) return `tab:${targetTabId}`;
+    return channelKey != null ? `tab:sticky:${channelKey}` : 'tab:sticky';
   }
   function dispatchTool(frame, channel, deadline) {
     const { tool_use_id, tool, args, tabId } = frame;
@@ -452,8 +485,9 @@ export function createBridgeClient({ onStatus, onToolCall, onAgentMessage, disco
       try {
         if (!live(channel) || !clients.get(channel.clientId)?.paired) throw new Error('browser connection changed');
         if (Date.now() >= deadline) throw new Error('queued action expired; it was not executed');
-        if (drivesBrowser && (epoch !== connectionEpoch || activeChannel !== channel)) throw new Error('browser control changed');
-        result = await onToolCall({ tool, args: args || {}, tabId, timeoutMs: Math.max(1, Math.min(TOOL_TIMEOUT_MS, deadline - Date.now())) });
+        const sameOwner = activeChannel === channel || (live(activeChannel) && activeChannel.clientId === channel.clientId);
+        if (drivesBrowser && (epoch !== connectionEpoch || !sameOwner)) throw new Error('browser control changed');
+        result = await onToolCall({ tool, args: args || {}, tabId, channelKey: channel.port, timeoutMs: Math.max(1, Math.min(TOOL_TIMEOUT_MS, deadline - Date.now())) });
       } catch (reason) { error = reason instanceof Error ? reason.message : String(reason); }
       const userMessages = epoch === connectionEpoch && activeChannel === channel ? drainUserMessages(channel.clientId) : [];
       await post({ t: WIRE.TOOL_RESULT, tool_use_id, ok: !error, result, error, userMessages }, channel).catch(() => {});
@@ -470,7 +504,7 @@ export function createBridgeClient({ onStatus, onToolCall, onAgentMessage, disco
       }
       drainWaiting(); chooseAvailable(); broadcast();
     };
-    const laneKey = laneKeyForTool(tool, args, tabId);
+    const laneKey = laneKeyForTool(tool, args, tabId, channel.port);
     if (!laneKey) {
       void runTool();
       return;
@@ -517,17 +551,25 @@ export function createBridgeClient({ onStatus, onToolCall, onAgentMessage, disco
         settleWaits();
         const deadline = Math.min(Number.isFinite(frame.deadline) ? frame.deadline : Date.now() + TOOL_TIMEOUT_MS, Date.now() + TOOL_TIMEOUT_MS);
         if (frame.tool !== 'ping' && activeChannel !== channel) {
-          const sameClient = (live(activeChannel) && activeChannel.clientId === channel.clientId) || channel.clientId === selectedId;
+          const sameClient = isSameClientChannel(channel);
           const noLiveOwner = !live(activeChannel);
           if (!locked() || (activeTools === 0 && !sending && (sameClient || noLiveOwner))) {
             activate(channel);
+          } else if (sameClient && !sending && live(activeChannel) && activeChannel.clientId === channel.clientId) {
+            // Multiple concurrent sessions/rooms sharing the same trusted AI client
+            // execute directly in per-tab toolLanes without rotating activeChannel
+            // or interrupting peer tools that are currently in flight.
           } else {
-            if (deadline <= Date.now()) return;
+            const remainingMs = deadline - Date.now();
+            if (remainingMs <= 0) return;
+            // Report queue expiration slightly ahead of the host's identical deadline
+            // so the caller gets an actionable "browser busy" error instead of a generic 65s timeout.
+            const queueTimeoutMs = remainingMs > 3000 ? remainingMs - 1500 : remainingMs;
             const timer = setTimeout(() => {
               waitingTools.delete(frame.tool_use_id);
               void post({ t: WIRE.TOOL_RESULT, tool_use_id: frame.tool_use_id, ok: false, error: 'browser busy; queued action expired without execution' }, channel).catch(() => {});
               broadcast();
-            }, deadline - Date.now());
+            }, queueTimeoutMs);
             waitingTools.set(frame.tool_use_id, { frame, channel, deadline, timer }); broadcast(); return;
           }
         }
@@ -542,7 +584,12 @@ export function createBridgeClient({ onStatus, onToolCall, onAgentMessage, disco
           pendingReplyAt = null; taskChannels.delete(channel); operatingChannels.delete(channel); taskIdleAt.delete(channel);
           stopRequest = null; stopRequestedAt = 0;
           userMessageQueues.delete(channel.clientId);
-        } else discardWaiting(channel, 'AI finished its task before taking control; queued action was not executed');
+        } else {
+          if (isSameClientChannel(channel)) {
+            taskChannels.delete(channel); operatingChannels.delete(channel); taskIdleAt.delete(channel);
+          }
+          discardWaiting(channel, 'AI finished its task before taking control; queued action was not executed');
+        }
         drainWaiting(); broadcast(); break;
       }
       case WIRE.USER_MESSAGE: onAgentMessage?.(frame); break;
