@@ -608,6 +608,35 @@ code {
   color: var(--accent-text);
 }
 
+.footer-badges {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+
+.footer-badge-link {
+  display: inline-flex;
+  align-items: center;
+  line-height: 0;
+  transition: opacity 0.16s ease, transform 0.16s ease;
+}
+
+.footer-badge-link:hover {
+  opacity: 0.9;
+  transform: translateY(-1px);
+}
+
+.footer-badge-link img {
+  display: block;
+  height: 44px;
+  width: auto;
+  border-radius: 8px;
+}
+
 .legal-main {
   padding: 56px 0 80px;
 }
