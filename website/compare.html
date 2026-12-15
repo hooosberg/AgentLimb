@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title data-en="AgentLimb vs Browser MCP, Playwright MCP, Chrome DevTools MCP & Claude in Chrome (2026 Comparison)" data-zh="AgentLimb 对比 Browser MCP、Playwright MCP、Chrome DevTools MCP 与 Claude in Chrome（2026 实测对比）">AgentLimb vs Browser MCP, Playwright MCP, Chrome DevTools MCP &amp; Claude in Chrome (2026 Comparison)</title>
+  <meta name="description" content="2026 side-by-side comparison of MCP browser automation tools for Claude Code, Codex, Cursor & Antigravity: AgentLimb (MIT, real Chrome profiles, native background file upload, 100% local 127.0.0.1) vs Browser MCP, Playwright MCP, Chrome DevTools MCP, Claude in Chrome, and LeanTab." />
+  <link rel="canonical" href="https://agentlimb.com/compare.html" />
+  <link rel="llms-txt" href="https://agentlimb.com/llms.txt" />
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
+  <link rel="icon" href="/icons/icon128.png" type="image/png" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="AgentLimb vs Browser MCP, Playwright MCP & Chrome DevTools MCP (2026)" />
+  <meta property="og:description" content="Why developers pair Claude Code, Codex & Cursor with AgentLimb: real logged-in Chrome profiles, multi-profile routing, native background upload_file, and zero npx dependency." />
+  <meta property="og:url" content="https://agentlimb.com/compare.html" />
+  <meta property="og:site_name" content="AgentLimb" />
+  <link rel="stylesheet" href="/styles.css?v=0.9.4" />
+  <script src="/app.js?v=0.8.4"></script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebPage",
+        "@id": "https://agentlimb.com/compare.html#webpage",
+        "url": "https://agentlimb.com/compare.html",
+        "name": "AgentLimb vs Browser MCP, Playwright MCP, Chrome DevTools MCP & Claude in Chrome (2026)",
+        "description": "Side-by-side technical comparison of local MCP browser automation tools for AI coding agents.",
+        "about": {
+          "@type": "SoftwareApplication",
+          "name": "AgentLimb",
+          "url": "https://agentlimb.com/",
+          "applicationCategory": "DeveloperApplication",
+          "operatingSystem": "Windows, macOS, Linux",
+          "softwareVersion": "0.9.4",
+          "license": "https://opensource.org/licenses/MIT",
+          "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+          "sameAs": [
+            "https://github.com/hooosberg/AgentLimb",
+            "https://chromewebstore.google.com/detail/agentlimb/hldldfepjhljhbcneojddjkkodkjglof",
+            "https://glama.ai/mcp/servers/hooosberg/AgentLimb"
+          ]
+        }
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "When should I choose AgentLimb over Playwright MCP or Chrome DevTools MCP?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Choose Playwright MCP or Chrome DevTools MCP for isolated CI end-to-end test suites or deep performance profiling traces. Choose AgentLimb when your AI agent needs to work inside your real signed-in Chrome accounts (GitHub, Search Console, Cloudflare, social media, SaaS dashboards) in isolated background tabs, upload local files silently via CDP without OS Finder dialogs, or route across multiple Chrome profiles simultaneously."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How does AgentLimb compare to Browser MCP and Claude in Chrome?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Claude in Chrome is tied to Anthropic's official Claude ecosystem, while AgentLimb is MIT open-source and universal across Claude Code, OpenAI Codex, Cursor, Antigravity, Windsurf, Trae, Cline, Roo Code, and WorkBuddy. Unlike single-profile relay extensions, AgentLimb supports multi-Chrome profile routing via the browser parameter, 20-step browser_batch execution in one call, native CDP upload_file, and offline unpacked ZIP distribution for regions without Chrome Web Store access."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does AgentLimb require npx, cloud relays, or paid subscriptions?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. AgentLimb is 100% free under the MIT License, runs strictly over local 127.0.0.1 SSE/HTTP, and installs directly from the Chrome Web Store (or offline ZIP) plus a single local setup prompt."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="/" class="brand" aria-label="AgentLimb">
+        <img src="/icons/icon128.png" alt="AgentLimb icon" width="28" height="28" class="brand-icon" />
+        <span class="brand-name">AgentLimb</span>
+        <span class="brand-ver">v0.9.4</span>
+      </a>
+
+      <nav class="nav" aria-label="Primary navigation">
+        <a href="/" class="nav-link" data-en="Overview" data-zh="首页概览">Overview</a>
+        <a href="/compare.html" class="nav-link" aria-current="page" data-en="Compare" data-zh="方案对比">Compare</a>
+        <a href="/#setup" class="nav-link" data-en="Setup" data-zh="安装避坑">Setup</a>
+        <a href="https://hooosberg.com/sop/?utm_source=agentlimb&utm_medium=compare" target="_blank" rel="noopener" class="nav-link" data-en="SOP.md ↗" data-zh="SOP.md 规范 ↗">SOP.md ↗</a>
+      </nav>
+
+      <div class="actions">
+        <button type="button" class="pill-btn" id="al-lang-toggle" aria-label="切换为中文">中文</button>
+        <button type="button" class="icon-btn" id="al-theme-toggle" aria-label="Toggle theme" title="Toggle theme">
+          <span class="icon-sun" aria-hidden="true">☀</span>
+          <span class="icon-moon" aria-hidden="true">☾</span>
+        </button>
+        <a href="https://chromewebstore.google.com/detail/agentlimb/hldldfepjhljhbcneojddjkkodkjglof" class="cta-btn only-en" target="_blank" rel="noopener">Chrome Store</a>
+        <a href="/downloads/AgentLimb-Chrome-Extension.zip?v=0.9.4-l27" download="AgentLimb-v0.9.4-Chrome-Extension.zip" class="cta-btn only-zh">下载离线包 (免梯)</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <section class="hero al-hero">
+      <div class="al-hero__aura" aria-hidden="true"></div>
+      <div class="container hero-inner al-hero__inner">
+        <div class="al-cmp-kicker" data-en="2026 MCP BROWSER AUTOMATION COMPARISON" data-zh="2026 MCP 浏览器自动化扩展横向对比">2026 MCP BROWSER AUTOMATION COMPARISON</div>
+        <h1 class="hero-title al-hero__title" data-en="AgentLimb vs Browser MCP, Playwright MCP, Chrome DevTools MCP & Claude in Chrome" data-zh="AgentLimb 对比 Browser MCP、Playwright MCP、Chrome DevTools MCP 与 Claude in Chrome">AgentLimb vs Browser MCP, Playwright MCP, Chrome DevTools MCP &amp; Claude in Chrome</h1>
+        <p class="hero-subtitle al-hero__subtitle" data-en="How to pick the right browser control layer for Claude Code, OpenAI Codex, Cursor, Antigravity, and Windsurf—based on real login reuse, background tab focus isolation, multi-profile routing, and token efficiency." data-zh="给 Claude Code、OpenAI Codex、Cursor、Antigravity 与 WorkBuddy 选浏览器控制扩展时，到底该看登录态复用、后台焦点隔离、多账号路由还是静默文件上传？一表看清架构差异。">How to pick the right browser control layer for Claude Code, OpenAI Codex, Cursor, Antigravity, and Windsurf—based on real login reuse, background tab focus isolation, multi-profile routing, and token efficiency.</p>
+        <div class="hero-ctas only-en">
+          <a href="https://chromewebstore.google.com/detail/agentlimb/hldldfepjhljhbcneojddjkkodkjglof" class="btn btn-primary btn-lg" target="_blank" rel="noopener">Install AgentLimb Free (5.0★)</a>
+          <a href="https://github.com/hooosberg/AgentLimb" class="btn btn-secondary btn-lg" target="_blank" rel="noopener">GitHub (100+ ★ · MIT)</a>
+        </div>
+        <div class="hero-ctas only-zh">
+          <a href="/downloads/AgentLimb-Chrome-Extension.zip?v=0.9.4-l27" download="AgentLimb-v0.9.4-Chrome-Extension.zip" class="btn btn-primary btn-lg">下载离线安装包 (v0.9.4)</a>
+          <a href="https://github.com/hooosberg/AgentLimb" class="btn btn-secondary btn-lg" target="_blank" rel="noopener">GitHub 开源 (100+ ★ · MIT)</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2 data-en="Quick Verdict by Workflow" data-zh="按真实工作流一分钟选型">Quick Verdict by Workflow</h2>
+          <p data-en="Different tools solve different jobs. Use headless engines for CI tests, and real-session Chrome bridges for daily logged-in operations." data-zh="没有万能锤子：自动化测试走无头引擎，日常已登录账号操作选真实浏览器扩展桥。">Different tools solve different jobs. Use headless engines for CI tests, and real-session Chrome bridges for daily logged-in operations.</p>
+        </div>
+
+        <div class="grid-3">
+          <article class="card">
+            <span class="card-kicker" data-en="REAL SESSIONS · MULTI-PROFILE · ANY MCP" data-zh="真实登录态 · 多账号路由 · 全客户端通用">REAL SESSIONS · MULTI-PROFILE · ANY MCP</span>
+            <h3 data-en="Choose AgentLimb (v0.9.4 · MIT)" data-zh="选 AgentLimb（v0.9.4 · MIT 开源）">Choose AgentLimb (v0.9.4 · MIT)</h3>
+            <p data-en="Best when Claude Code, Codex, Cursor, or Antigravity must work inside your signed-in Chrome profiles without stealing mouse focus, switch profiles cleanly via browser param, upload files silently via CDP, or batch 20 steps in 1 call." data-zh="最适合需要复用真实已登录 Chrome 账号、不抢鼠标焦点、支持多 Profile 并行路由不串号、静默上传大文件（不弹 macOS Finder 对话框）以及 20 步合批省 Token 的日常操作流。">Best when Claude Code, Codex, Cursor, or Antigravity must work inside your signed-in Chrome profiles without stealing mouse focus, switch profiles cleanly via browser param, upload files silently via CDP, or batch 20 steps in 1 call.</p>
+          </article>
+
+          <article class="card">
+            <span class="card-kicker" data-en="CI / E2E / TRACE PROFILING" data-zh="CI 自动化测试 / 性能追踪">CI / E2E / TRACE PROFILING</span>
+            <h3 data-en="Choose Playwright MCP or DevTools MCP" data-zh="选 Playwright MCP / Chrome DevTools MCP">Choose Playwright MCP or DevTools MCP</h3>
+            <p data-en="Best for clean-room QA suites, headless CI pipelines, or low-level Lighthouse/network flamegraph profiling where empty browser state is desired and signed-in cookies are not needed." data-zh="最适合从零启动空白浏览器跑 E2E 回归测试或做底层网络/性能火焰图剖析；不适合直接复用日常社交、后台或运营账号登录态。">Best for clean-room QA suites, headless CI pipelines, or low-level Lighthouse/network flamegraph profiling where empty browser state is desired and signed-in cookies are not needed.</p>
+          </article>
+
+          <article class="card">
+            <span class="card-kicker" data-en="SINGLE-VENDOR OR SINGLE-PROFILE" data-zh="单生态绑定或单窗口轻量场景">SINGLE-VENDOR OR SINGLE-PROFILE</span>
+            <h3 data-en="Claude in Chrome / Browser MCP / LeanTab" data-zh="Claude in Chrome / Browser MCP / LeanTab">Claude in Chrome / Browser MCP / LeanTab</h3>
+            <p data-en="Claude in Chrome fits Claude-only users; Browser MCP & LeanTab fit lightweight single-profile DOM reading. AgentLimb adds multi-profile routing, native background upload_file, HTTP RPC, and offline ZIP distribution." data-zh="Claude in Chrome 强绑定 Anthropic 生态；Browser MCP 与 LeanTab 偏单 Profile 轻交互。AgentLimb 补齐了跨 CLI 通用性、多 Profile 并发路由、静默文件上传与免梯离线包。">Claude in Chrome fits Claude-only users; Browser MCP &amp; LeanTab fit lightweight single-profile DOM reading. AgentLimb adds multi-profile routing, native background upload_file, HTTP RPC, and offline ZIP distribution.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-subtle">
+      <div class="container">
+        <div class="section-head">
+          <h2 data-en="Architecture & Feature Matrix (2026)" data-zh="2026 核心架构与能力对比矩阵">Architecture &amp; Feature Matrix (2026)</h2>
+          <p data-en="Verified engineering differences across local privacy, real-session reuse, multi-account isolation, and file uploads." data-zh="围绕本地隐私、真实登录态、多账号防串号、静默上传与工具调用开销的客观对比。">Verified engineering differences across local privacy, real-session reuse, multi-account isolation, and file uploads.</p>
+        </div>
+
+        <div class="al-cmp-wrap">
+          <table class="al-cmp-table">
+            <thead>
+              <tr>
+                <th scope="col" data-en="Capability" data-zh="对比维度">Capability</th>
+                <th scope="col" class="is-highlight">AgentLimb (v0.9.4)</th>
+                <th scope="col">Browser MCP</th>
+                <th scope="col">Playwright / DevTools MCP</th>
+                <th scope="col">Claude in Chrome</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td data-en="License & Cost" data-zh="协议与价格">License &amp; Cost</td>
+                <td class="is-highlight" data-en="MIT Open Source · $0 Free" data-zh="MIT 开源 · 永久免费 ($0)">MIT Open Source · $0 Free</td>
+                <td data-en="Open Source + Pro tiers" data-zh="开源 + 商业版">Open Source + Pro tiers</td>
+                <td data-en="Apache 2.0 · $0 Free" data-zh="Apache 2.0 · 免费">Apache 2.0 · $0 Free</td>
+                <td data-en="Proprietary (Claude sub)" data-zh="闭源（需 Claude 订阅）">Proprietary (Claude sub)</td>
+              </tr>
+              <tr>
+                <td data-en="Supported AI Clients" data-zh="支持 AI 客户端">Supported AI Clients</td>
+                <td class="is-highlight" data-en="Universal MCP + HTTP RPC (Claude, Codex, Cursor, Antigravity, WorkBuddy)" data-zh="全 MCP 通用 + HTTP RPC（Claude/Codex/Cursor/Antigravity/WorkBuddy）">Universal MCP + HTTP RPC (Claude, Codex, Cursor, Antigravity, WorkBuddy)</td>
+                <td data-en="Standard MCP clients" data-zh="标准 MCP 客户端">Standard MCP clients</td>
+                <td data-en="Standard MCP clients" data-zh="标准 MCP 客户端">Standard MCP clients</td>
+                <td data-en="Claude ecosystem only" data-zh="仅限 Claude 生态">Claude ecosystem only</td>
+              </tr>
+              <tr>
+                <td data-en="Real Signed-In Profiles" data-zh="复用真实登录态">Real Signed-In Profiles</td>
+                <td class="is-highlight" data-en="Yes (existing Chrome profiles & cookies)" data-zh="是（直接复用日常 Chrome 登录态）">Yes (existing Chrome profiles &amp; cookies)</td>
+                <td data-en="Yes (active Chrome profile)" data-zh="是（单 Chrome 窗口）">Yes (active Chrome profile)</td>
+                <td data-en="No by default (isolated/empty)" data-zh="默认否（空白实例易触发风控）">No by default (isolated/empty)</td>
+                <td data-en="Yes (active Chrome)" data-zh="是（当前 Chrome）">Yes (active Chrome)</td>
+              </tr>
+              <tr>
+                <td data-en="Multi-Profile Parallel Routing" data-zh="多账号浏览器并发路由">Multi-Profile Parallel Routing</td>
+                <td class="is-highlight" data-en="Yes (native browser param, zero cross-account leaks)" data-zh="支持（原生 browser 参数路由不串号）">Yes (native <code>browser</code> param, zero cross-account leaks)</td>
+                <td data-en="Single relay default" data-zh="默认单窗口">Single relay default</td>
+                <td data-en="Separate user-data-dir flags" data-zh="需手写多端口/目录参数">Separate user-data-dir flags</td>
+                <td data-en="No cross-profile routing" data-zh="不支持多 Profile 路由">No cross-profile routing</td>
+              </tr>
+              <tr>
+                <td data-en="Background Focus Isolation" data-zh="后台运行不抢焦点">Background Focus Isolation</td>
+                <td class="is-highlight" data-en="Yes (orange AgentLimb tab group via CDP/focus emulation)" data-zh="是（橙色标签组后台静默操作）">Yes (orange AgentLimb tab group via CDP/focus emulation)</td>
+                <td data-en="Tab group / active tab" data-zh="标签组 / 前台切换">Tab group / active tab</td>
+                <td data-en="Headless or separate window" data-zh="无头或独立窗口">Headless or separate window</td>
+                <td data-en="Managed window / group" data-zh="托管窗口/标签组">Managed window / group</td>
+              </tr>
+              <tr>
+                <td data-en="Silent Background File Upload" data-zh="后台静默传大文件">Silent Background File Upload</td>
+                <td class="is-highlight" data-en="Yes (CDP DOM.setFileInputFiles, zero OS Finder popup)" data-zh="支持（CDP 直注文件，不弹系统文件框）">Yes (CDP <code>DOM.setFileInputFiles</code>, zero OS Finder popup)</td>
+                <td data-en="Limited / DOM click triggers OS dialog" data-zh="有限 / 点击常弹系统框">Limited / DOM click triggers OS dialog</td>
+                <td data-en="Yes (setInputFiles)" data-zh="支持（无头环境）">Yes (<code>setInputFiles</code>)</td>
+                <td data-en="Limited" data-zh="有限">Limited</td>
+              </tr>
+              <tr>
+                <td data-en="Token-Saving Batch & Compact Tree" data-zh="省 Token 合批与精简 DOM">Token-Saving Batch &amp; Compact Tree</td>
+                <td class="is-highlight" data-en="browser_batch (up to 20 steps/call) + ref-based accessibility tree" data-zh="browser_batch（单次 20 步）+ ref 精简无障碍树"><code>browser_batch</code> (up to 20 steps/call) + ref-based accessibility tree</td>
+                <td data-en="Accessibility snapshot" data-zh="无障碍树快照">Accessibility snapshot</td>
+                <td data-en="Snapshot / screenshot" data-zh="快照 / 截图">Snapshot / screenshot</td>
+                <td data-en="Built-in screenshot/DOM" data-zh="内置截图/DOM">Built-in screenshot/DOM</td>
+              </tr>
+              <tr>
+                <td data-en="100% Local Network & Offline ZIP" data-zh="纯本地通信与免梯离线包">100% Local Network &amp; Offline ZIP</td>
+                <td class="is-highlight" data-en="127.0.0.1 only · Chrome Web Store (5.0★) + Offline ZIP" data-zh="仅走 127.0.0.1 · 商店 5.0★ + 国内免梯离线 ZIP">127.0.0.1 only · Chrome Web Store (5.0★) + Offline ZIP</td>
+                <td data-en="Local WebSocket + Chrome Store" data-zh="本地 WS + 商店">Local WebSocket + Chrome Store</td>
+                <td data-en="Local Node/npm process" data-zh="本地 Node/npm 进程">Local Node/npm process</td>
+                <td data-en="Cloud-coupled to Claude" data-zh="绑定云端 Claude 服务">Cloud-coupled to Claude</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container al-faq-wrap">
+        <div class="section-head">
+          <h2 data-en="Comparison FAQ" data-zh="选型常见疑问">Comparison FAQ</h2>
+        </div>
+        <div class="al-faq-list">
+          <details class="al-faq-item" open>
+            <summary data-en="When should I choose AgentLimb over Playwright MCP or Chrome DevTools MCP?" data-zh="什么时候选 AgentLimb，什么时候选 Playwright MCP / DevTools MCP？">When should I choose AgentLimb over Playwright MCP or Chrome DevTools MCP?</summary>
+            <p data-en="Use Playwright MCP or Chrome DevTools MCP for clean-room CI tests or deep performance flamegraphs. Use AgentLimb whenever your AI needs your real logged-in Chrome sessions (GitHub, Search Console, Cloudflare, SaaS tools, creator studios), multi-profile isolation without account mixing, or silent background file uploads without OS Finder dialogs." data-zh="跑自动化测试套件或底层性能剖析时选 Playwright / DevTools MCP；而当你需要 AI 直接操控日常已登录的真实浏览器（GitHub、GSC、Cloudflare、各内容后台）、多账号隔离路由、或者后台静默上传视频/图片不弹 Finder 对话框时，AgentLimb 省心得多。">Use Playwright MCP or Chrome DevTools MCP for clean-room CI tests or deep performance flamegraphs. Use AgentLimb whenever your AI needs your real logged-in Chrome sessions (GitHub, Search Console, Cloudflare, SaaS tools, creator studios), multi-profile isolation without account mixing, or silent background file uploads without OS Finder dialogs.</p>
+          </details>
+          <details class="al-faq-item">
+            <summary data-en="Why pair AgentLimb with SOP.md or Tedcub?" data-zh="为什么推荐把 AgentLimb 搭配 SOP.md 或 Tedcub 使用？">Why pair AgentLimb with SOP.md or Tedcub?</summary>
+            <p data-en="AgentLimb is a standalone MIT browser control bridge, so you can run it with any MCP client. Pairing it with SOP.md (plain-text DAG workflows + trails.log) or Tedcub (our open-source local desktop Chat OS) gives your browser automation cross-session memory so agents skip known rate limits and platform traps automatically." data-zh="AgentLimb 本身完全独立、支持任何 MCP 客户端；如果再搭配同工作室开源的 SOP.md 规范或 Tedcub 桌面工作台，浏览器操作就拥有了跨会话记忆，能自动避开平台风控冷却与历史 DOM 坑点。">AgentLimb is a standalone MIT browser control bridge, so you can run it with any MCP client. Pairing it with SOP.md (plain-text DAG workflows + trails.log) or Tedcub (our open-source local desktop Chat OS) gives your browser automation cross-session memory so agents skip known rate limits and platform traps automatically.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div class="footer-brand">
+        <div class="footer-title">
+          <img src="/icons/icon128.png" alt="AgentLimb" width="22" height="22" class="brand-icon" />
+          <span>AgentLimb</span>
+        </div>
+        <p class="footer-meta" data-en="Free & Open-Source Local MCP Browser Bridge · 5.0★ CWS · 100+ GitHub Stars." data-zh="免费开源的本地 MCP 浏览器控制扩展 · Chrome 5.0★ · GitHub 100+ ★。">Free &amp; Open-Source Local MCP Browser Bridge · 5.0★ CWS · 100+ GitHub Stars.</p>
+        <p class="footer-meta">© 2026 Yuanbo Hu (trading as hooosberg). MIT License.</p>
+      </div>
+      <div class="footer-col">
+        <h4 data-en="AgentLimb" data-zh="插件入口">AgentLimb</h4>
+        <ul>
+          <li><a href="/" data-en="Home Overview" data-zh="返回首页">Home Overview</a></li>
+          <li><a href="https://chromewebstore.google.com/detail/agentlimb/hldldfepjhljhbcneojddjkkodkjglof" target="_blank" rel="noopener" data-en="Chrome Web Store (5.0★)" data-zh="Chrome 官方商店 (5.0★)">Chrome Web Store (5.0★)</a></li>
+          <li><a href="https://github.com/hooosberg/AgentLimb" target="_blank" rel="noopener">GitHub (100+ ★)</a></li>
+          <li><a href="https://glama.ai/mcp/servers/hooosberg/AgentLimb" target="_blank" rel="noopener">Glama MCP Registry</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4 data-en="Hooosberg Apps" data-zh="旗下产品矩阵">Hooosberg Apps</h4>
+        <ul>
+          <li><a href="https://hooosberg.com/sop/?utm_source=agentlimb&utm_medium=compare" target="_blank" rel="noopener">SOP.md</a></li>
+          <li><a href="https://tedcub.hooosberg.com/?utm_source=agentlimb&utm_medium=compare" target="_blank" rel="noopener">Tedcub</a></li>
+          <li><a href="https://leantake.hooosberg.com/?utm_source=agentlimb&utm_medium=compare" target="_blank" rel="noopener">LeanTake</a></li>
+          <li><a href="https://needlevox.hooosberg.com/?utm_source=agentlimb&utm_medium=compare" target="_blank" rel="noopener">NeedleVox</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4 data-en="Legal & Support" data-zh="条款与支持">Legal &amp; Support</h4>
+        <ul>
+          <li><a href="/terms.html" data-en="Terms of Use" data-zh="使用条款">Terms of Use</a></li>
+          <li><a href="/privacy.html" data-en="Privacy Policy" data-zh="隐私政策">Privacy Policy</a></li>
+          <li><a href="mailto:support@hooosberg.com">support@hooosberg.com</a></li>
+        </ul>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

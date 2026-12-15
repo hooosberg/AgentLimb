@@ -1163,4 +1163,72 @@ a.al-proof-item:hover {
     width: 18px;
     height: 36px;
   }
+  .grid-3 {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Comparison Page */
+.al-cmp-kicker {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  margin-bottom: 14px;
+}
+
+.al-cmp-wrap {
+  overflow-x: auto;
+  border-radius: 18px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.al-cmp-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 720px;
+  font-size: 14px;
+}
+
+.al-cmp-table th,
+.al-cmp-table td {
+  padding: 14px 16px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-secondary);
+}
+
+.al-cmp-table thead th {
+  font-weight: 700;
+  color: var(--text);
+  background: var(--surface-elevated);
+  white-space: nowrap;
+}
+
+.al-cmp-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.al-cmp-table tbody td:first-child {
+  font-weight: 650;
+  color: var(--text);
+  min-width: 170px;
+}
+
+.al-cmp-table .is-highlight {
+  background: var(--accent-soft);
+  color: var(--text);
+  font-weight: 560;
+}
+
+.al-cmp-table thead th.is-highlight {
+  color: var(--accent-text);
 }

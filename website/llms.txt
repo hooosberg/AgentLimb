@@ -8,7 +8,9 @@
 - **Chrome Web Store**: Published and live (5.0/5 rating, 560+ active users) — https://chromewebstore.google.com/detail/agentlimb/hldldfepjhljhbcneojddjkkodkjglof
 - **Offline Releases**: Also available as unpacked zip releases for users without Chrome Web Store access — https://github.com/hooosberg/AgentLimb/releases/latest
 - **Official Website**: https://agentlimb.com/
-- **GitHub Repository**: https://github.com/hooosberg/AgentLimb (95+ stars, actively maintained)
+- **MCP Browser Comparison (vs Browser MCP, Playwright MCP, Chrome DevTools MCP, Claude in Chrome)**: https://agentlimb.com/compare.html
+- **GitHub Repository**: https://github.com/hooosberg/AgentLimb (100+ stars, actively maintained)
+- **Glama MCP Registry**: https://glama.ai/mcp/servers/hooosberg/AgentLimb
 - **Platforms**: Cross-platform — Windows, macOS, and Linux (Chrome, Edge, Brave, Arc; Chromium >= 116)
 - **Universal AI Compatibility**: Works with any standard MCP client — Claude Code, OpenAI Codex, Cursor, Antigravity, Windsurf, Trae, Tencent WorkBuddy, Doubao MCP, Cline, Roo Code, Claude Desktop, and custom HTTP JSON-RPC scripts (`POST /api/tool`).
 
