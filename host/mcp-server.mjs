@@ -135,6 +135,7 @@ function buildInstructions() {
     'Using the tools:',
     '- On your first browser task in a session, call `ping` then `tabs_context` once to confirm the link, then get to work.',
     '- To upload local files, call `upload_file` with local file paths (supports absolute paths, `~`, `%USERPROFILE%`, and `file://` URLs) instead of clicking `<input type="file">` with `computer` — this runs silently in background tabs without triggering an OS file dialog.',
+    '- Keep `javascript_eval` scripts short and non-blocking; never put long polling or sleep loops inside `javascript_eval` (use `wait` instead).',
     '- Reply to side-panel messages with `say`; finish every browser task with `say` so the panel shows your answer.',
     '- Panel messages arrive on your next tool result and already carry the user\'s current page context.',
     '- If the user presses STOP, halt further browser actions and acknowledge with `say`.',

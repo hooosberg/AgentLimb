@@ -664,7 +664,7 @@ export function createRouter({ debugger: dbg, indicator, marker = null, pageMess
       return res;
     },
 
-    async upload_file({ tabId, ref, selector, files } = {}) {
+    async upload_file({ tabId, ref, selector, files, timeout = 1500 } = {}) {
       if (!Array.isArray(files) || files.length === 0 || !files.every((f) => typeof f === 'string' && f.trim())) {
         throw new Error('upload_file requires a non-empty files array of absolute paths');
       }
@@ -675,6 +675,7 @@ export function createRouter({ debugger: dbg, indicator, marker = null, pageMess
       let tagToken = null;
       let querySelector = selector || 'input[type="file"]';
       let objectId = null;
+      const waitBudgetMs = Math.max(0, Math.min(Number.isFinite(Number(timeout)) ? Number(timeout) : 1500, 10000));
 
       try {
         if (ref != null) {
@@ -695,46 +696,69 @@ export function createRouter({ debugger: dbg, indicator, marker = null, pageMess
             if (el.tagName === 'LABEL' && el.control && el.control.tagName === 'INPUT' && String(el.control.type || '').toLowerCase() === 'file') {
               return el.control;
             }
-            const inner = el.querySelector && el.querySelector('input[type="file"]');
+            const inner = el.querySelector && el.querySelector('input[type="file"]:not([disabled])')
+              || (el.querySelector && el.querySelector('input[type="file"]'));
             return inner || null;
           };
           const walk = (root) => {
             if (!root || !root.querySelectorAll) return null;
-            const direct = root.querySelector(sel);
-            const matched = toFileInput(direct);
-            if (matched) return matched;
+            let disabledFallback = null;
+            for (const direct of root.querySelectorAll(sel)) {
+              const matched = toFileInput(direct);
+              if (matched) {
+                if (!matched.disabled) return matched;
+                if (!disabledFallback) disabledFallback = matched;
+              }
+            }
             for (const el of root.querySelectorAll('*')) {
               if (el.shadowRoot) {
                 const hit = walk(el.shadowRoot);
-                if (hit) return hit;
+                if (hit) {
+                  if (!hit.disabled) return hit;
+                  if (!disabledFallback) disabledFallback = hit;
+                }
               }
               if (el.tagName === 'IFRAME') {
                 try {
                   if (el.contentDocument) {
                     const hit = walk(el.contentDocument);
-                    if (hit) return hit;
+                    if (hit) {
+                      if (!hit.disabled) return hit;
+                      if (!disabledFallback) disabledFallback = hit;
+                    }
                   }
                 } catch (_) {}
               }
             }
-            return null;
+            return disabledFallback;
           };
           return walk(document);
         })()`;
 
-        const evalRes = await dbg.send(tab.id, 'Runtime.evaluate', {
-          expression: findExpr,
-          returnByValue: false,
-          awaitPromise: false,
-        });
-        if (evalRes?.exceptionDetails) {
-          throw new Error(evalRes.exceptionDetails.exception?.description || evalRes.exceptionDetails.text || 'failed to locate file input');
+        const findDeadline = Date.now() + (ref != null ? 0 : waitBudgetMs);
+        const retryDelays = [150, 250, 400, 600];
+        let attempt = 0;
+        while (true) {
+          const evalRes = await dbg.send(tab.id, 'Runtime.evaluate', {
+            expression: findExpr,
+            returnByValue: false,
+            awaitPromise: false,
+          });
+          if (evalRes?.exceptionDetails) {
+            throw new Error(evalRes.exceptionDetails.exception?.description || evalRes.exceptionDetails.text || 'failed to locate file input');
+          }
+          objectId = evalRes?.result?.objectId || null;
+          if (objectId) break;
+          const remaining = findDeadline - Date.now();
+          if (remaining <= 0) break;
+          const delay = Math.min(retryDelays[Math.min(attempt, retryDelays.length - 1)], remaining);
+          attempt += 1;
+          await new Promise((r) => setTimeout(r, delay));
         }
-        objectId = evalRes?.result?.objectId || null;
         if (!objectId) {
           throw new Error(ref != null
             ? `file input for ref ${ref} not found`
-            : `file input not found for selector: ${querySelector}`);
+            : `file input not found for selector: ${querySelector} (waited ${waitBudgetMs}ms; ensure the upload UI is open and mounted)`);
         }
 
         const metaRes = await dbg.send(tab.id, 'Runtime.callFunctionOn', {
@@ -816,16 +840,25 @@ export function createRouter({ debugger: dbg, indicator, marker = null, pageMess
       return { ok: true, url: targetUrl };
     },
 
-    async javascript_eval({ expression, tabId } = {}) {
+    async javascript_eval({ expression, tabId, timeout = 15000 } = {}) {
       const tab = await resolveTab(tabId);
       assertInjectable(tab);
-      const result = await dbg.send(tab.id, 'Runtime.evaluate', {
-        expression: String(expression),
-        returnByValue: true,
-        awaitPromise: true,
-        userGesture: true,
-        timeout: 15000,
-      }, 20000);
+      const evalTimeout = Math.max(1000, Math.min(Number.isFinite(Number(timeout)) ? Number(timeout) : 15000, 25000));
+      let result;
+      try {
+        result = await dbg.send(tab.id, 'Runtime.evaluate', {
+          expression: String(expression),
+          returnByValue: true,
+          awaitPromise: true,
+          userGesture: true,
+          timeout: evalTimeout,
+        }, evalTimeout + 3000);
+      } catch (error) {
+        if (/timed out/i.test(error?.message || '')) {
+          throw new Error(`javascript_eval timed out after ${evalTimeout}ms — avoid long polling, sleep loops, or hanging Promises inside javascript_eval; use the wait tool or short non-blocking checks instead.`);
+        }
+        throw error;
+      }
       if (result.exceptionDetails) {
         throw new Error(result.exceptionDetails.exception?.description || result.exceptionDetails.text || 'eval threw');
       }

@@ -128,7 +128,18 @@ export function loadOrCreateClientId(clientName = 'AI Agent', clientKind = 'gene
   return id;
 }
 
-export function createBridge({ clientId, clientName = 'AI Agent', clientKind = 'generic', ports, onLog, onUserMessage, onAuthorized } = {}) {
+export function createBridge({
+  clientId,
+  clientName = 'AI Agent',
+  clientKind = 'generic',
+  ports,
+  onLog,
+  onUserMessage,
+  onAuthorized,
+  disconnectGraceMs = 3000,
+  heartbeatIntervalMs = 10000,
+  heartbeatTimeoutMs = 35000,
+} = {}) {
   const pairedFile = join(agentlimbHome(), 'paired-clients.json');
   const candidates = ports?.length ? ports : resolveBridgePorts();
   /** @type {Map<string, {res:any, id:string, token:string, granted:boolean}>} */
@@ -291,6 +302,38 @@ export function createBridge({ clientId, clientName = 'AI Agent', clientKind = '
     return activeBrowserId ? sseClients.get(activeBrowserId) : null;
   }
 
+  function cleanupConnection(conn) {
+    if (!conn || !sseClients.has(conn.id)) return;
+    sseClients.delete(conn.id);
+    if (tokenIndex.get(conn.token) === conn.id) tokenIndex.delete(conn.token);
+    // No browser left: the last denial no longer describes anything.
+    if (sseClients.size === 0) deniedReason = null;
+    const graceMs = Math.max(0, Number(disconnectGraceMs) || 0);
+    for (const [useId, pending] of pendingToolCalls) {
+      if (pending.connId !== conn.id || pending.disconnectTimer) continue;
+      const failDisconnected = () => {
+        if (!pendingToolCalls.has(useId)) return;
+        clearTimeout(pending.timer);
+        pendingToolCalls.delete(useId);
+        pending.reject(new Error('browser disconnected during tool call — Chrome extension briefly went offline; retry once the extension reconnects'));
+      };
+      if (graceMs > 0) {
+        // MV3 service workers may briefly recycle their SSE stream while an
+        // in-flight tool is still finishing its HTTP POST /api/message reply.
+        pending.disconnectTimer = setTimeout(failDisconnected, graceMs);
+      } else {
+        failDisconnected();
+      }
+    }
+    if (activeBrowserId === conn.id) {
+      activeBrowserId = null;
+      // Another already-authorized browser keeps working without a re-grant.
+      const survivor = [...sseClients.values()].find((other) => other.granted);
+      if (survivor) activeBrowserId = survivor.id;
+      log('warn', 'active browser disconnected');
+    }
+  }
+
   // ── HTTP ───────────────────────────────────────────────────────────────────
   async function handleRequest(req, res) {
     const url = new URL(req.url, `http://${req.headers.host}`);
@@ -358,7 +401,7 @@ export function createBridge({ clientId, clientName = 'AI Agent', clientKind = '
       res.write('retry: 2000\n\n');
       const id = randomUUID();
       const token = url.searchParams.get('b') || randomUUID();
-      const conn = { res, id, token, granted: false, browser: null, extensionVersion: null };
+      const conn = { res, id, token, granted: false, browser: null, extensionVersion: null, lastSeenAt: Date.now() };
       sseClients.set(id, conn);
       tokenIndex.set(token, id);
       everConnected = true;
@@ -372,24 +415,7 @@ export function createBridge({ clientId, clientName = 'AI Agent', clientKind = '
       });
 
       req.on('close', () => {
-        sseClients.delete(id);
-        tokenIndex.delete(token);
-        // No browser left: the last denial no longer describes anything.
-        if (sseClients.size === 0) deniedReason = null;
-        for (const [useId, pending] of pendingToolCalls) {
-          if (pending.connId === id) {
-            clearTimeout(pending.timer);
-            pending.reject(new Error('browser disconnected during tool call'));
-            pendingToolCalls.delete(useId);
-          }
-        }
-        if (activeBrowserId === id) {
-          activeBrowserId = null;
-          // Another already-authorized browser keeps working without a re-grant.
-          const survivor = [...sseClients.values()].find((other) => other.granted);
-          if (survivor) activeBrowserId = survivor.id;
-          log('warn', 'active browser disconnected');
-        }
+        cleanupConnection(conn);
       });
       return;
     }
@@ -463,6 +489,7 @@ export function createBridge({ clientId, clientName = 'AI Agent', clientKind = '
   // ── frames from the extension ───────────────────────────────────────────────
   async function handleFrame(frame) {
     const browserConn = frame.b ? sseClients.get(tokenIndex.get(frame.b) || '') : null;
+    if (browserConn) browserConn.lastSeenAt = Date.now();
 
     switch (frame.t) {
       case WIRE.GRANT: {
@@ -474,8 +501,9 @@ export function createBridge({ clientId, clientName = 'AI Agent', clientKind = '
         const pending = pendingToolCalls.get(frame.tool_use_id);
         if (!pending) break;
         clearTimeout(pending.timer);
+        if (pending.disconnectTimer) clearTimeout(pending.disconnectTimer);
         pendingToolCalls.delete(frame.tool_use_id);
-        if (frame.ok) pending.resolve({ result: frame.result, userMessages: frame.userMessages || [], browser: browserConn?.browser || null });
+        if (frame.ok) pending.resolve({ result: frame.result, userMessages: frame.userMessages || [], browser: browserConn?.browser || pending.browser || null });
         else pending.reject(new Error(frame.error || 'tool failed'));
         break;
       }
@@ -583,10 +611,19 @@ export function createBridge({ clientId, clientName = 'AI Agent', clientKind = '
     const toolUseId = randomUUID();
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
+        const pending = pendingToolCalls.get(toolUseId);
+        if (pending?.disconnectTimer) clearTimeout(pending.disconnectTimer);
         pendingToolCalls.delete(toolUseId);
         reject(new Error(`tool ${tool} timed out after ${timeoutMs}ms`));
       }, timeoutMs);
-      pendingToolCalls.set(toolUseId, { resolve, reject, timer, connId: targetConn.id });
+      pendingToolCalls.set(toolUseId, {
+        resolve,
+        reject,
+        timer,
+        disconnectTimer: null,
+        connId: targetConn.id,
+        browser: targetConn.browser || null,
+      });
       const sent = sendTo(targetConn, { t: WIRE.TOOL_CALL, tool_use_id: toolUseId, tool, args: cleanArgs, client_id: clientId, deadline: Date.now() + timeoutMs });
       if (!sent) {
         clearTimeout(timer);
@@ -631,10 +668,17 @@ export function createBridge({ clientId, clientName = 'AI Agent', clientKind = '
     // with a POST, and that outbound request is itself an event the MV3 worker
     // registers — this is what keeps the connection alive with the panel closed.
     heartbeat = setInterval(() => {
-      for (const conn of sseClients.values()) {
-        if (!sendTo(conn, { t: WIRE.PING })) sseClients.delete(conn.id);
+      const now = Date.now();
+      for (const conn of [...sseClients.values()]) {
+        if (heartbeatTimeoutMs > 0 && now - conn.lastSeenAt > heartbeatTimeoutMs) {
+          log('warn', `browser heartbeat timed out (${Math.round((now - conn.lastSeenAt) / 1000)}s silent); closing stale connection`);
+          try { conn.res.end(); } catch (_) { /* ignore */ }
+          cleanupConnection(conn);
+          continue;
+        }
+        if (!sendTo(conn, { t: WIRE.PING })) cleanupConnection(conn);
       }
-    }, 10000);
+    }, heartbeatIntervalMs);
 
     log('info', `bridge listening on http://${BRIDGE_HOST}:${port} (paired: ${isPaired()})`);
     return port;
@@ -642,6 +686,11 @@ export function createBridge({ clientId, clientName = 'AI Agent', clientKind = '
 
   function stop() {
     if (heartbeat) clearInterval(heartbeat);
+    for (const pending of pendingToolCalls.values()) {
+      clearTimeout(pending.timer);
+      if (pending.disconnectTimer) clearTimeout(pending.disconnectTimer);
+    }
+    pendingToolCalls.clear();
     for (const conn of sseClients.values()) {
       try { conn.res.end(); } catch (_) { /* ignore */ }
     }

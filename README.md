@@ -10,9 +10,9 @@
 
 **[Install on Chrome Web Store (5.0★)](https://chromewebstore.google.com/detail/agentlimb/hldldfepjhljhbcneojddjkkodkjglof)** · **[Official Website](https://agentlimb.com/)** · [Offline Releases](https://github.com/hooosberg/AgentLimb/releases/latest) · [Guide & Examples](https://hooosberg.com/en/apps/agentlimb/?utm_source=agentlimb&utm_medium=readme) · [Video Courses](https://hooosberg.com/en/courses/?utm_source=agentlimb&utm_medium=readme)
 
-Current version: **v0.9.3 / l26** · **MIT Open Source (Free for personal & commercial use)** (see [CHANGELOG.md](./CHANGELOG.md)).
+Current version: **v0.9.4 / l27** · **MIT Open Source (Free for personal & commercial use)** (see [CHANGELOG.md](./CHANGELOG.md)).
 
-> **What's new in v0.9.3 / l26**: Adds CDP isolated-world fallback (`Page.createIsolatedWorld` + `window.__agentlimbDispatch`) for pre-reload tabs lacking static content scripts, precise `file://` permission diagnostics, always-on `connectedBrowsers` metadata in `tabs_context` (eliminating browser-name guessing), and a pre-zip Zero-PII audit gate in `scripts/package.mjs`.
+> **What's new in v0.9.4 / l27**: Adds a 3-second SSE transient-disconnect grace period and 35-second heartbeat zombie-connection reaper, 1.5s dynamic-mount retry with enabled-input preference for `upload_file`, and configurable `timeoutMs` with non-blocking timeout guidance in `javascript_eval` (121/121 tests passing).
 
 **AgentLimb is a cross-platform, MIT open-source Chrome extension + 100% local MCP bridge (`127.0.0.1`) that lets any MCP-capable AI agent control your real Chrome browser.** Works out of the box with **Claude Code, OpenAI Codex, Cursor, Antigravity, Windsurf, Trae, Tencent WorkBuddy, Doubao MCP, Cline, Roo Code**, and any standard MCP client across **Windows, macOS, and Linux** (Chrome / Edge / Brave / Arc).
 
@@ -26,7 +26,7 @@ Current version: **v0.9.3 / l26** · **MIT Open Source (Free for personal & comm
 
 ### Comparison with Other Browser MCP Tools
 
-| Feature | **AgentLimb (v0.9.3)** | Playwright / Puppeteer MCP | Typical Single-Tab Extension MCP |
+| Feature | **AgentLimb (v0.9.4)** | Playwright / Puppeteer MCP | Typical Single-Tab Extension MCP |
 |---|---|---|---|
 | **License** | **MIT (Free & Commercial OK)** | Apache-2.0 / MIT | Varies |
 | **Chrome Web Store** | **Yes (5.0★ · 560+ users)** | No (CLI / Headless) | Often unpacked only |

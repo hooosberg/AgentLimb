@@ -11,6 +11,15 @@
 
 ---
 
+## 0.9.4 / l27 — 2026-12-15
+
+**SSE 瞬断宽限期、心跳僵尸连接回收、`upload_file` 动态挂载重试与 `javascript_eval` 可控超时**
+
+- **SSE 瞬断 3s 宽限期与 35s 心跳僵尸回收（`host/bridge-server.mjs`）**：Chrome 后台 Service Worker 瞬断重连时保留 3 秒宽限期再释放会话，同时新增 35 秒心跳巡检自动清理僵死 SSE 句柄，避免长时间任务出现假断连或僵尸连接占位。
+- **`upload_file` 动态挂载重试与非 `disabled` 优先匹配（`kernel/control/background/router.js`）**：文件输入节点尚未渲染完成时自动执行 1.5s 动态挂载重试，存在多个 `<input type="file">` 节点时优先匹配可见且未 `disabled` 的有效上传控件。
+- **`javascript_eval` 可控 `timeoutMs` 与非阻塞引导（`host/mcp-server.mjs` · `kernel/control/host/tools.js`）**：支持显式配置超时参数，并在脚本超时时返回清晰的非阻塞拆分引导，防止长轮询脚本卡死单次调用。
+- **全量回归测试通过（`tests/reliability-fixes.test.mjs`）**：`121/121` 项自动化测试全绿。
+
 ## 0.9.3 / l26 — 2026-12-13
 
 **旧标签 CDP 隔离世界兜底、`file://` 权限诊断与多浏览器路由对齐**

@@ -1,11 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { spawn } from 'node:child_process';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 
+import { createBridge } from '../host/bridge-server.mjs';
 import { createRouter } from '../kernel/control/background/router.js';
 import { createBridgeClient } from '../kernel/control/background/bridge-client.js';
 import { createDebuggerManager } from '../kernel/control/background/debugger.js';
@@ -669,6 +671,194 @@ test('router falls back to CDP isolated world on pre-reload tab when content scr
     assert.equal(worldCreateCount, 2, 'must re-create isolated world once after Execution context was destroyed');
     assert.equal(injectCount, 2, 'must re-inject a11y script into new isolated world');
     assert.equal(dispatched.length, 3);
+  } finally {
+    globalThis.chrome = prevChrome;
+  }
+});
+
+// ── 10. bridge-server SSE disconnect grace window preserves in-flight TOOL_RESULT ──
+test('bridge-server preserves in-flight tool result arriving over POST during SSE disconnect grace window', async () => {
+  const tmpHome = mkdtempSync(join(tmpdir(), 'agentlimb-grace-'));
+  const prevHome = process.env.HOME;
+  process.env.HOME = tmpHome;
+  const bridge = createBridge({
+    clientId: 'test-grace-client',
+    clientName: 'TestAI',
+    ports: [19881, 19882],
+    disconnectGraceMs: 400,
+    heartbeatIntervalMs: 60000,
+  });
+  const port = await bridge.start();
+  const ac = new AbortController();
+  const token = 'browser-grace-token';
+  try {
+    const sse = await fetch(`http://127.0.0.1:${port}/events?b=${token}`, { signal: ac.signal });
+    const reader = sse.body.getReader();
+    const decoder = new TextDecoder();
+    await reader.read(); // retry + HELLO
+
+    await fetch(`http://127.0.0.1:${port}/api/message`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ t: WIRE.GRANT, b: token, ok: true, name: 'TestAI', browser: { id: 'p1', label: 'Profile 1' } }),
+    });
+
+    const callPromise = bridge.callTool('javascript_eval', { expression: '1 + 1' }, 5000);
+
+    // Read TOOL_CALL frame from SSE
+    let buf = '';
+    let toolUseId = null;
+    while (!toolUseId) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += decoder.decode(value, { stream: true });
+      for (const line of buf.split('\n')) {
+        if (!line.startsWith('data: ')) continue;
+        const frame = JSON.parse(line.slice(6));
+        if (frame.t === WIRE.TOOL_CALL) toolUseId = frame.tool_use_id;
+      }
+    }
+    assert.ok(toolUseId, 'must receive TOOL_CALL frame');
+
+    // Simulate MV3 SSE stream dropping briefly before POST /api/message delivers TOOL_RESULT
+    ac.abort();
+    await new Promise((r) => setTimeout(r, 80));
+
+    await fetch(`http://127.0.0.1:${port}/api/message`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ t: WIRE.TOOL_RESULT, b: token, tool_use_id: toolUseId, ok: true, result: { ok: true, result: 2 } }),
+    });
+
+    const outcome = await callPromise;
+    assert.equal(outcome.result.result, 2);
+    assert.equal(outcome.browser?.id, 'p1');
+  } finally {
+    ac.abort();
+    bridge.stop();
+    process.env.HOME = prevHome;
+    rmSync(tmpHome, { recursive: true, force: true });
+  }
+});
+
+// ── 11. bridge-server heartbeat evicts silent zombie SSE connections ──────────
+test('bridge-server heartbeat closes silent zombie SSE connections without PONG', async () => {
+  const tmpHome = mkdtempSync(join(tmpdir(), 'agentlimb-zombie-'));
+  const prevHome = process.env.HOME;
+  process.env.HOME = tmpHome;
+  const bridge = createBridge({
+    clientId: 'test-zombie-client',
+    clientName: 'TestAI',
+    ports: [19883, 19884],
+    disconnectGraceMs: 0,
+    heartbeatIntervalMs: 40,
+    heartbeatTimeoutMs: 90,
+  });
+  const port = await bridge.start();
+  const ac = new AbortController();
+  const token = 'browser-zombie-token';
+  try {
+    const sse = await fetch(`http://127.0.0.1:${port}/events?b=${token}`, { signal: ac.signal });
+    const reader = sse.body.getReader();
+    await reader.read();
+
+    await fetch(`http://127.0.0.1:${port}/api/message`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ t: WIRE.GRANT, b: token, ok: true, name: 'TestAI', browser: { id: 'z1', label: 'Zombie' } }),
+    });
+    assert.equal(bridge.getActiveBrowser(), true);
+
+    // Do not reply to PING; bridge should evict the stale connection automatically
+    await new Promise((r) => setTimeout(r, 180));
+    assert.equal(bridge.getActiveBrowser(), false);
+    assert.equal(bridge.listBrowsers().length, 0);
+  } finally {
+    ac.abort();
+    bridge.stop();
+    process.env.HOME = prevHome;
+    rmSync(tmpHome, { recursive: true, force: true });
+  }
+});
+
+// ── 12. router upload_file waits briefly for dynamically mounted file inputs ──
+test('router upload_file retries briefly until a dynamically mounted file input appears', async () => {
+  const prevChrome = globalThis.chrome;
+  const tab = { id: 77, url: 'https://example.com/upload', status: 'complete', discarded: false };
+  globalThis.chrome = {
+    tabs: {
+      get: async () => ({ ...tab }),
+      query: async () => [{ ...tab }],
+      sendMessage: async () => ({ ok: true }),
+    },
+  };
+
+  let evalAttempts = 0;
+  const fakeDebugger = {
+    status: () => ({ attachedTabs: [77] }),
+    setFocusEmulation: async () => {},
+    muteForControl: async () => {},
+    send: async (_tabId, method) => {
+      if (method === 'Runtime.evaluate') {
+        evalAttempts += 1;
+        return evalAttempts < 3 ? { result: { type: 'object', subtype: 'null' } } : { result: { objectId: 'obj-late-1' } };
+      }
+      if (method === 'Runtime.callFunctionOn') {
+        return { result: { value: { tag: 'INPUT', type: 'file', multiple: true, accept: '' } } };
+      }
+      if (method === 'DOM.enable') return {};
+      if (method === 'DOM.describeNode') return { node: { backendNodeId: 888 } };
+      if (method === 'DOM.setFileInputFiles') return {};
+      if (method === 'Runtime.releaseObject') return {};
+      throw new Error(`unexpected CDP method: ${method}`);
+    },
+  };
+
+  try {
+    const router = createRouter({ debugger: fakeDebugger });
+    const res = await router.execute('upload_file', {
+      tabId: 77,
+      selector: 'input[type="file"]',
+      files: ['/tmp/late.png'],
+      timeout: 1200,
+    });
+    assert.equal(res.ok, true);
+    assert.equal(evalAttempts, 3);
+  } finally {
+    globalThis.chrome = prevChrome;
+  }
+});
+
+// ── 13. router javascript_eval surfaces actionable timeout guidance ───────────
+test('router javascript_eval surfaces actionable non-blocking guidance on timeout', async () => {
+  const prevChrome = globalThis.chrome;
+  const tab = { id: 78, url: 'https://example.com', status: 'complete', discarded: false };
+  globalThis.chrome = {
+    tabs: {
+      get: async () => ({ ...tab }),
+      query: async () => [{ ...tab }],
+    },
+  };
+
+  let observedTimeout = null;
+  const fakeDebugger = {
+    status: () => ({ attachedTabs: [78] }),
+    send: async (_tabId, method, params) => {
+      if (method === 'Runtime.evaluate') {
+        observedTimeout = params.timeout;
+        throw new Error('CDP Runtime.evaluate timed out after 5000ms');
+      }
+      throw new Error(`unexpected CDP method: ${method}`);
+    },
+  };
+
+  try {
+    const router = createRouter({ debugger: fakeDebugger });
+    await assert.rejects(
+      () => router.execute('javascript_eval', { tabId: 78, expression: 'new Promise(() => {})', timeout: 2000 }),
+      /javascript_eval timed out after 2000ms.*avoid long polling/i,
+    );
+    assert.equal(observedTimeout, 2000);
   } finally {
     globalThis.chrome = prevChrome;
   }

@@ -9,9 +9,9 @@
 
 **[Chrome 应用商店一键安装 (5.0★)](https://chromewebstore.google.com/detail/agentlimb/hldldfepjhljhbcneojddjkkodkjglof)** · **[独立官网](https://agentlimb.com/)** · [离线压缩包](https://github.com/hooosberg/AgentLimb/releases/latest) · [中文教程与配置文档](https://hooosberg.com/apps/agentlimb/?utm_source=agentlimb&utm_medium=readme) · [B 站实战课（¥549 三课合集）](https://hooosberg.com/courses/?utm_source=agentlimb&utm_medium=readme)
 
-当前版本：**v0.9.3 / l26** · **标准 MIT 开源协议（个人与商业均可免费使用）**（变更记录见 [CHANGELOG.md](./CHANGELOG.md)）。
+当前版本：**v0.9.4 / l27** · **标准 MIT 开源协议（个人与商业均可免费使用）**（变更记录见 [CHANGELOG.md](./CHANGELOG.md)）。
 
-> **v0.9.3 / l26 更新亮点**：新增预存旧标签 CDP 隔离世界兜底（`Page.createIsolatedWorld` + `window.__agentlimbDispatch`）、`file://` 权限精准诊断、`tabs_context` 全量返回 `connectedBrowsers` 防猜名，以及 `scripts/package.mjs` 打包前 Zero-PII 自动审计硬门。
+> **v0.9.4 / l27 更新亮点**：落地 SSE 3 秒瞬断宽限期与 35 秒心跳僵尸连接自动回收、`upload_file` 1.5 秒动态挂载重试与非 `disabled` 有效节点优先匹配，以及 `javascript_eval` 可控 `timeoutMs` 与超时非阻塞引导（121/121 全绿）。
 
 **AgentLimb 是一款跨平台、MIT 开源的 Chrome 浏览器控制扩展 + 纯本地 MCP 宿主（`127.0.0.1`），让任意支持 MCP 的 AI 智能体都能直接操控你正在使用的真实浏览器。**  
 无差别通用适配 **腾讯 WorkBuddy、豆包 MCP、Claude Code、OpenAI Codex、Cursor、Antigravity、Windsurf、Trae、Cline、Roo Code** 等全部标准 MCP 客户端，支持 **Windows / macOS / Linux**（Chrome / Edge / Brave / Arc）。
@@ -26,7 +26,7 @@
 
 ### 与同类浏览器控制 MCP 工具对比
 
-| 维度 | **AgentLimb (v0.9.3)** | Playwright / Puppeteer MCP | 常规单标签扩展 MCP |
+| 维度 | **AgentLimb (v0.9.4)** | Playwright / Puppeteer MCP | 常规单标签扩展 MCP |
 |---|---|---|---|
 | **开源协议** | **MIT（免费、可商用）** | Apache-2.0 / MIT | 不一 |
 | **Chrome 应用商店** | **已上架（5.0★ · 560+ 用户）** | 无（CLI/无头浏览器） | 多数仅支持手动解压 |

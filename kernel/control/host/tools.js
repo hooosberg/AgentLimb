@@ -167,6 +167,7 @@ export const HOST_TOOLS = [
         tabId: { type: 'number', description: 'Target tab. Defaults to the active/sticky tab.' },
         ref: { type: 'number', description: 'Element ref from read_page/find.' },
         selector: { type: 'string', description: 'CSS selector for the <input type="file"> element. Defaults to "input[type=\\"file\\"]".' },
+        timeout: { type: 'number', description: 'Max ms to wait for a dynamically mounted <input type="file"> when using selector. Default: 1500, max: 10000.' },
         browser: { type: 'string', description: 'Optional exact browser profile id or label from tabs_context/ping. Omit on first call — never guess.' },
       },
       required: ['files'],
@@ -193,12 +194,13 @@ export const HOST_TOOLS = [
   {
     name: 'javascript_eval',
     description:
-      'Evaluate a JavaScript expression in the page context (awaitPromise supported). Returns the value of the last expression.',
+      'Evaluate a short, non-blocking JavaScript expression in the page context (awaitPromise supported). Avoid long polling or sleep loops — use the `wait` tool for waiting. Returns the value of the last expression.',
     inputSchema: {
       type: 'object',
       properties: {
-        expression: { type: 'string', description: 'JS expression to evaluate.' },
+        expression: { type: 'string', description: 'Short, non-blocking JS expression to evaluate.' },
         tabId: { type: 'number', description: 'Target tab.' },
+        timeout: { type: 'number', description: 'Max eval timeout ms. Default: 15000, max: 25000.' },
         browser: { type: 'string', description: 'Optional exact browser profile id or label from tabs_context/ping. Omit on first call — never guess.' },
       },
       required: ['expression'],
