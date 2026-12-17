@@ -9,6 +9,9 @@
  *   - batch actions run in one round trip
  */
 
+import { computeStateDelta } from '../../shared/state-delta.js';
+import { classifyAgentLimbFault } from '../../shared/fault-layer.js';
+
 const KEY_MAP = {
   enter: { key: 'Enter', code: 'Enter', vk: 13 },
   tab: { key: 'Tab', code: 'Tab', vk: 9 },
@@ -44,7 +47,7 @@ for (let d = 0; d <= 9; d++) KEY_MAP[String(d)] = { key: String(d), code: `Digit
 const INJECTABLE = /^(https?|file):/i;
 const RESTRICTED_GALLERY = /^https:\/\/(?:chromewebstore\.google\.com|chrome\.google\.com\/webstore)(?:\/|$)/i;
 
-export function createRouter({ debugger: dbg, indicator, marker = null, pageMessageTimeoutMs = 8000, loadAxScript = null }) {
+export function createRouter({ debugger: dbg, indicator, marker = null, pageMessageTimeoutMs = 8000, loadAxScript = null, stateSettleMs = 40 }) {
   /** Tabs currently being driven by an agent (for the in-page indicator). */
   const driving = new Set();
   /** Tabs created or navigated in this session (not stale pre-reload tabs). */
@@ -329,6 +332,28 @@ export function createRouter({ debugger: dbg, indicator, marker = null, pageMess
     }
   }
 
+  async function captureStateDigest(tab) {
+    // Advisory, zero-side-effect probe: never trigger tab reload, permission latching,
+    // retry backoffs, or CDP isolated-world creation just to compute a state delta.
+    try {
+      const res = await sendPageOnce(tab.id, { type: 'AGENTLIMB_STATE_DIGEST' }, 400);
+      if (res && res.ok && typeof res.nodeCount === 'number') return res;
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  async function finalizeActionDelta(tab, beforeDigest, beforeTab) {
+    if (!beforeDigest) return null;
+    if (stateSettleMs > 0) {
+      await new Promise((r) => setTimeout(r, stateSettleMs));
+    }
+    const afterTab = await chrome.tabs.get(tab.id).catch(() => null);
+    const afterDigest = afterTab ? await captureStateDigest(afterTab) : null;
+    return computeStateDelta(beforeDigest, afterDigest, beforeTab, afterTab);
+  }
+
   async function prepareForInput(tab, { showCursor = true } = {}) {
     const isActive = tab.active;
     if (!isActive) {
@@ -603,6 +628,9 @@ export function createRouter({ debugger: dbg, indicator, marker = null, pageMess
       }
 
       await prepareForInput(tab);
+      const trackDelta = action !== 'hover';
+      const beforeTab = trackDelta ? { url: tab.url || '', title: tab.title || '', status: tab.status || '' } : null;
+      const beforeDigest = trackDelta ? await captureStateDigest(tab) : null;
 
       if (action === 'type') {
         const text = args.text != null ? args.text : args.value;
@@ -619,13 +647,15 @@ export function createRouter({ debugger: dbg, indicator, marker = null, pageMess
           if (parts[i]) await dbg.send(tab.id, 'Input.insertText', { text: parts[i] });
           if (i < parts.length - 1) await pressKey(tab, 'Enter');
         }
-        return { ok: true, typed: raw.length };
+        const delta = await finalizeActionDelta(tab, beforeDigest, beforeTab);
+        return { ok: true, typed: raw.length, ...(delta ? { delta } : {}) };
       }
 
       if (action === 'key') {
         if (!args.key) throw new Error('key action requires key');
         await pressKey(tab, args.key, args.modifiers);
-        return { ok: true, key: args.key };
+        const delta = await finalizeActionDelta(tab, beforeDigest, beforeTab);
+        return { ok: true, key: args.key, ...(delta ? { delta } : {}) };
       }
 
       if (action === 'scroll') {
@@ -634,7 +664,8 @@ export function createRouter({ debugger: dbg, indicator, marker = null, pageMess
             ? (args.direction === 'up' ? -Math.abs(args.amount) : Math.abs(args.amount)) * 100
             : 600;
         await dispatchMouse(tab, 'mouseWheel', args.x ?? 100, args.y ?? 100, { deltaX: 0, deltaY });
-        return { ok: true, scrolled: deltaY };
+        const delta = await finalizeActionDelta(tab, beforeDigest, beforeTab);
+        return { ok: true, scrolled: deltaY, ...(delta ? { delta } : {}) };
       }
 
       if (action === 'drag') {
@@ -650,7 +681,8 @@ export function createRouter({ debugger: dbg, indicator, marker = null, pageMess
             { buttons: 1 });
         }
         await dispatchMouse(tab, 'mouseReleased', to.x, to.y);
-        return { ok: true, from, to };
+        const delta = await finalizeActionDelta(tab, beforeDigest, beforeTab);
+        return { ok: true, from, to, ...(delta ? { delta } : {}) };
       }
 
       // click family + hover
@@ -666,18 +698,22 @@ export function createRouter({ debugger: dbg, indicator, marker = null, pageMess
       await dispatchMouse(tab, 'mouseMoved', point.x, point.y);
       await dispatchMouse(tab, 'mousePressed', point.x, point.y, { button, buttons, clickCount });
       await dispatchMouse(tab, 'mouseReleased', point.x, point.y, { button, buttons: 0, clickCount });
-      return { ok: true, ...point, action };
+      const delta = await finalizeActionDelta(tab, beforeDigest, beforeTab);
+      return { ok: true, ...point, action, ...(delta ? { delta } : {}) };
     },
 
     async form_input({ tabId, ref, selector, value } = {}, channelKey = null) {
       const tab = await resolveTab(tabId, channelKey);
       assertInjectable(tab);
+      const beforeTab = { url: tab.url || '', title: tab.title || '', status: tab.status || '' };
+      const beforeDigest = await captureStateDigest(tab);
       const res = await pageMessage(tab, {
         type: 'AGENTLIMB_FORM_INPUT',
         options: { ref, selector, value },
       });
       if (!res.ok) throw new Error(res.error || 'form_input failed');
-      return res;
+      const delta = await finalizeActionDelta(tab, beforeDigest, beforeTab);
+      return delta ? { ...res, delta } : res;
     },
 
     async upload_file({ tabId, ref, selector, files, timeout = 1500 } = {}, channelKey = null) {
@@ -918,7 +954,8 @@ export function createRouter({ debugger: dbg, indicator, marker = null, pageMess
           const result = await fn(entry.args || {}, channelKey);
           results.push({ tool: name, ...result });
         } catch (error) {
-          results.push({ tool: name, ok: false, error: error.message });
+          const fault = classifyAgentLimbFault(error.message, name);
+          results.push({ tool: name, ok: false, error: error.message, faultLayer: fault.layer });
           // Stop the batch on failure — subsequent steps likely depend on it.
           break;
         }

@@ -15,6 +15,7 @@ import readline from 'node:readline';
 import { createBridge, loadOrCreateClientId } from './bridge-server.mjs';
 import { HOST_TOOLS } from '../kernel/control/host/tools.js';
 import { APP_NAME, APP_VERSION, APP_BUILD, MCP_PROTOCOL_VERSION } from '../kernel/shared/constants.js';
+import { formatStructuredError } from '../kernel/shared/fault-layer.js';
 
 const CLIENT_NAME = process.env.AGENTLIMB_CLIENT_NAME || 'AI Agent';
 const CLIENT_KIND = process.env.AGENTLIMB_CLIENT_KIND || 'generic';
@@ -216,7 +217,7 @@ async function handleToolCall(request) {
       const content = [{ type: 'text', text: ok ? 'Delivered to the user\'s side panel.' : 'Empty message ignored.' }];
       reply(request.id, { content });
     } catch (error) {
-      reply(request.id, { isError: true, content: [{ type: 'text', text: error instanceof Error ? error.message : String(error) }] });
+      reply(request.id, { isError: true, content: [{ type: 'text', text: formatStructuredError(error, name) }] });
     }
     return;
   }
@@ -259,10 +260,9 @@ async function handleToolCall(request) {
     }
     reply(request.id, { content });
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
     reply(request.id, {
       isError: true,
-      content: [{ type: 'text', text: message }],
+      content: [{ type: 'text', text: formatStructuredError(error, name) }],
     });
   }
 }

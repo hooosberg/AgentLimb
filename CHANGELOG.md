@@ -11,6 +11,16 @@
 
 ---
 
+> **待发版变更记录（next 0.9.6 / l29 · 2026-12-18 · 本地已落地未升版）**
+>
+> **动作后轻量页面增量回执（`UNCHANGED_STATE` 检测）与 4 层结构化报错标签**
+>
+> - **动作后零副作用轻量页面增量（`kernel/shared/state-delta.js` · `kernel/control/content/a11y-tree.js` · `kernel/control/background/router.js`）**：新增 `AGENTLIMB_STATE_DIGEST` 亚毫秒级页面状态指纹（URL、标题、滚动位移、焦点与密码脱敏输入摘要、可见弹窗/告警、勾选展开态、DOM 节点数与文本哈希），在 `computer`（`click`/`type`/`key`/`scroll`/`drag`）与 `form_input` 执行后自动附带紧凑 `delta` 摘要；若动作未引起任何可观测变化则显式标出 `warning: "UNCHANGED_STATE"`，帮助上层 AI 立刻识破无效点击并减少多余的确认性 `read_page`/截图轮次。探针严格零副作用（不触发唤醒重载或孤立世界注入）。
+> - **4 层结构化报错定责标签（`kernel/shared/fault-layer.js` · `host/mcp-server.mjs` · `host/bridge-server.mjs` · `kernel/control/background/router.js` · `host/install.mjs`）**：所有 MCP 工具报错自动前置清晰错因层（`[agent_protocol]` / `[browser_permission]` / `[bridge_runtime]` / `[target_page]`）与一句可执行排障建议，同时完整保留原始报错文本向后兼容；HTTP `/api/tool` 与 `browser_batch` 同步附带 `faultLayer` 字段；`host/install.mjs` 同步安装 `kernel/shared/fault-layer.js` 确保独立运行时完整。
+> - **回归测试（`tests/fault-delta.test.mjs` · `tests/install.test.mjs`）**：新增 6 项错因分层、增量对比与路由集成单测，全量 `131/131` 项自动化测试全绿且 Zero-PII 审计 0 命中。
+
+---
+
 ## 0.9.5 / l28 — 2026-12-16
 
 **多 Agent 真并行无饿死调度、通道级粘性标签隔离与队列过期自动唤醒**

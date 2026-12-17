@@ -227,6 +227,7 @@ tests/                         Node 原生 test runner，含端到端协议测�
 | 黄金搭档流程记忆规范（`SOP.md`） | https://github.com/hooosberg/SOP.md |
 | SOP.md 起步模板与实战笔记 | https://hooosberg.com/sop/?utm_source=agentlimb&utm_medium=readme |
 | 中文教程与 B 站实战课（¥549 三课合集，桌面端微信/支付宝下单省 iOS 渠道税） | https://hooosberg.com/apps/agentlimb/?utm_source=agentlimb&utm_medium=readme · https://hooosberg.com/courses/?utm_source=agentlimb&utm_medium=readme |
-| 生态配套工具 | [LeanTake 录屏](https://leantake.hooosberg.com/zh?utm_source=agentlimb&utm_medium=readme) · [NeedleVox 离线语音输入](https://needlevox.hooosberg.com/zh?utm_source=agentlimb&utm_medium=readme) · [Tedcub 像素群聊工作台](https://tedcub.hooosberg.com/zh?utm_source=agentlimb&utm_medium=readme) |
+| Tedcub 开源生态家族 | [Tedcub（开源桌面聊天 OS）](https://github.com/hooosberg/tedcub) · [Tedcub Robot（真物理 MuJoCo 具身工作台）](https://github.com/hooosberg/tedcub-robot)（[产品页](https://hooosberg.com/apps/tedcub-robot/?utm_source=agentlimb&utm_medium=readme)） · [SOP.md](https://github.com/hooosberg/SOP.md) |
+| 生态配套工具 | [LeanTake 录屏](https://leantake.hooosberg.com/zh?utm_source=agentlimb&utm_medium=readme) · [NeedleVox 离线语音输入](https://needlevox.hooosberg.com/zh?utm_source=agentlimb&utm_medium=readme) · [Tedcub 官网](https://tedcub.hooosberg.com/zh?utm_source=agentlimb&utm_medium=readme) |
 
 如果 AgentLimb 帮你的工作流省下了时间，欢迎在 GitHub 点个 Star：https://github.com/hooosberg/AgentLimb

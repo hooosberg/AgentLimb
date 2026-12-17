@@ -656,6 +656,100 @@
     });
   }
 
+  // ── lightweight state digest (for post-action delta & UNCHANGED_STATE) ────
+  function fastHash(str) {
+    let h = 2166136261;
+    const len = str.length;
+    // Sample evenly if body text is huge to stay sub-millisecond.
+    const step = len > 4096 ? Math.ceil(len / 4096) : 1;
+    for (let i = 0; i < len; i += step) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return (h >>> 0).toString(36);
+  }
+
+  function describeActiveElement(el) {
+    if (!el || el === document.body || el === document.documentElement) {
+      return { active: '', inputHash: '', inputLen: 0, inputSensitive: false };
+    }
+    const tag = el.tagName ? el.tagName.toLowerCase() : '';
+    const role = roleOf(el);
+    const name = accessibleName(el).slice(0, 40);
+    const idPart = el.id ? `#${String(el.id).slice(0, 24)}` : '';
+    const active = `${role || tag}${idPart}${name ? `("${name}")` : ''}`;
+    const sensitive = isSensitive(el);
+    let rawVal = '';
+    if (tag === 'input' || tag === 'textarea' || tag === 'select') {
+      if (el.type === 'checkbox' || el.type === 'radio') {
+        rawVal = el.checked ? '1' : '0';
+      } else {
+        rawVal = String(el.value ?? '');
+      }
+    } else if (el.isContentEditable) {
+      rawVal = String(el.textContent || '');
+    }
+    return {
+      active,
+      inputHash: rawVal ? fastHash(rawVal) : '',
+      inputLen: sensitive ? (rawVal ? 1 : 0) : rawVal.length,
+      inputSensitive: sensitive,
+    };
+  }
+
+  function stateDigest() {
+    const bodyText = String(document.body?.textContent || '');
+    const focusInfo = describeActiveElement(document.activeElement);
+    const dialogs = [];
+    const alerts = [];
+    try {
+      const dialogEls = document.querySelectorAll('[role="dialog"], [role="alertdialog"], dialog[open]');
+      for (const el of dialogEls) {
+        if (dialogs.length >= 3) break;
+        if (isHidden(el)) continue;
+        const label = accessibleName(el) || fullText(el).slice(0, 48) || 'dialog';
+        dialogs.push(label.slice(0, 48));
+      }
+    } catch (_) { /* minimal DOM */ }
+    try {
+      const alertEls = document.querySelectorAll('[role="alert"], [aria-live="assertive"]');
+      for (const el of alertEls) {
+        if (alerts.length >= 2) break;
+        if (isHidden(el)) continue;
+        const msg = fullText(el).slice(0, 80);
+        if (msg) alerts.push(msg);
+      }
+    } catch (_) { /* minimal DOM */ }
+    let checkedCount = 0;
+    try {
+      checkedCount = document.querySelectorAll(
+        'input:checked, [aria-checked="true"], [aria-expanded="true"], [aria-selected="true"]',
+      ).length;
+    } catch (_) { /* minimal DOM */ }
+    let nodeCount = 0;
+    try {
+      nodeCount = document.getElementsByTagName('*').length;
+    } catch (_) { /* minimal DOM */ }
+
+    return {
+      ok: true,
+      url: String(location.href || ''),
+      title: String(document.title || ''),
+      scrollX: Math.round(Number(window.scrollX || 0)),
+      scrollY: Math.round(Number(window.scrollY || 0)),
+      active: focusInfo.active,
+      inputHash: focusInfo.inputHash,
+      inputLen: focusInfo.inputLen,
+      inputSensitive: focusInfo.inputSensitive,
+      dialogs,
+      alerts,
+      checkedCount,
+      nodeCount,
+      textLen: bodyText.length,
+      textHash: fastHash(bodyText),
+    };
+  }
+
   // ── message router ──────────────────────────────────────────────────────────
   async function dispatchMessage(message) {
     try {
@@ -672,6 +766,8 @@
           return resolveSelector(message.selector);
         case 'AGENTLIMB_PAGE_SNAPSHOT':
           return pageSnapshot(message.options || {});
+        case 'AGENTLIMB_STATE_DIGEST':
+          return stateDigest();
         case 'AGENTLIMB_FORM_INPUT':
           return formInput(message.options || {});
         case 'AGENTLIMB_TAG_FILE_INPUT':

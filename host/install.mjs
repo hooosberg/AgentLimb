@@ -9,6 +9,7 @@ const FILES = [
   ['host/bridge-server.mjs', 'host/bridge-server.mjs'],
   ['host/diagnostics.mjs', 'host/diagnostics.mjs'],
   ['kernel/shared/constants.js', 'kernel/shared/constants.js'],
+  ['kernel/shared/fault-layer.js', 'kernel/shared/fault-layer.js'],
   ['kernel/control/host/tools.js', 'kernel/control/host/tools.js'],
   ['package.json', 'package.json'],
 ];

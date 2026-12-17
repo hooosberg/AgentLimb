@@ -60,7 +60,7 @@ test('install creates the ESM runtime, emits absolute-path JSON, and preserves p
 
     for (const rel of [
       'host/mcp-server.mjs', 'host/bridge-server.mjs', 'host/diagnostics.mjs',
-      'kernel/shared/constants.js', 'kernel/control/host/tools.js', 'package.json',
+      'kernel/shared/constants.js', 'kernel/shared/fault-layer.js', 'kernel/control/host/tools.js', 'package.json',
     ]) assert.equal(existsSync(join(runtime, rel)), true, `missing ${rel}`);
     assert.equal(JSON.parse(readFileSync(join(runtime, 'package.json'), 'utf8')).type, 'module');
 

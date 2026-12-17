@@ -23,6 +23,7 @@ import { mkdirSync, readFileSync, writeFileSync, existsSync, renameSync, rmSync,
 import { randomUUID, createHash } from 'node:crypto';
 
 import { BRIDGE_HOST, HOME_DIR_NAME, APP_VERSION, APP_BUILD, WIRE, resolveBridgePorts } from '../kernel/shared/constants.js';
+import { classifyAgentLimbFault } from '../kernel/shared/fault-layer.js';
 
 export function agentlimbHome() {
   return join(process.env.HOME || process.env.USERPROFILE || homedir(), HOME_DIR_NAME);
@@ -372,9 +373,11 @@ export function createBridge({
     if (req.method === 'POST' && url.pathname === '/api/tool') {
       const chunks = [];
       for await (const chunk of req) chunks.push(chunk);
+      let requestedTool = '';
       try {
         const body = chunks.length ? JSON.parse(Buffer.concat(chunks).toString('utf8')) : {};
         const { tool, arguments: toolArgs, timeoutMs } = body;
+        requestedTool = String(tool || '');
         if (tool === 'say') {
           const ok = sayToUser(toolArgs?.text, toolArgs?.browser);
           res.writeHead(200, { ...cors, 'Content-Type': 'application/json' });
@@ -385,8 +388,9 @@ export function createBridge({
         res.writeHead(200, { ...cors, 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ ok: true, result }));
       } catch (err) {
+        const fault = classifyAgentLimbFault(err.message, requestedTool);
         res.writeHead(200, { ...cors, 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ ok: false, error: err.message }));
+        res.end(JSON.stringify({ ok: false, error: err.message, faultLayer: fault.layer, retryable: fault.retryable, hint: fault.hint }));
       }
       return;
     }

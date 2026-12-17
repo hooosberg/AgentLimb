@@ -230,6 +230,7 @@ Browse AgentLimb's exposed MCP tool definitions, inspect its quality score, or t
 | Companion Workflow Spec (`SOP.md`) | https://github.com/hooosberg/SOP.md |
 | SOP.md Starter Templates & Field Notes | https://hooosberg.com/sop/?utm_source=agentlimb&utm_medium=readme |
 | Guides & Practical Courses | https://hooosberg.com/en/apps/agentlimb/?utm_source=agentlimb&utm_medium=readme · https://hooosberg.com/en/courses/?utm_source=agentlimb&utm_medium=readme |
-| Native Mac & Desktop Companion Tools | [LeanTake (4.6 MB Screen Recorder)](https://leantake.hooosberg.com/?utm_source=agentlimb&utm_medium=readme) · [NeedleVox (Offline Voice Dictation)](https://needlevox.hooosberg.com/?utm_source=agentlimb&utm_medium=readme) · [Tedcub (Free AI Chat OS)](https://tedcub.hooosberg.com/?utm_source=agentlimb&utm_medium=readme) |
+| Tedcub Open-Source Family | [Tedcub (Desktop Chat OS)](https://github.com/hooosberg/tedcub) · [Tedcub Robot (MuJoCo Embodied Workbench)](https://github.com/hooosberg/tedcub-robot) ([Overview](https://hooosberg.com/en/apps/tedcub-robot/?utm_source=agentlimb&utm_medium=readme)) · [SOP.md](https://github.com/hooosberg/SOP.md) |
+| Native Mac & Desktop Companion Tools | [LeanTake (4.6 MB Screen Recorder)](https://leantake.hooosberg.com/?utm_source=agentlimb&utm_medium=readme) · [NeedleVox (Offline Voice Dictation)](https://needlevox.hooosberg.com/?utm_source=agentlimb&utm_medium=readme) · [Tedcub Site](https://tedcub.hooosberg.com/?utm_source=agentlimb&utm_medium=readme) |
 
 If AgentLimb saves you setup time, star the repository on GitHub: https://github.com/hooosberg/AgentLimb
