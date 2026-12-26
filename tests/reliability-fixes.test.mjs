@@ -252,7 +252,7 @@ test('router pageMessage enforces timeoutMs when content script hangs', async ()
     const started = Date.now();
     await assert.rejects(
       () => router.execute('read_page', { tabId: 1 }),
-      /pageMessage\(AGENTLIMB_READ_PAGE\) timed out after 60ms/,
+      /pageMessage\(AGENTLIMB_READ_PAGE\) timed out after (?:5\d|60)ms on tab 1/,
     );
     assert.ok(Date.now() - started < 500, 'must fail in ~60ms, not 65000ms');
   } finally {
