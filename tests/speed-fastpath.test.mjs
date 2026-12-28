@@ -457,3 +457,92 @@ test('debugger caches focusEmulation, scales Retina DPR=2 screenshots to 1x CSS 
     globalThis.chrome = prevChrome;
   }
 });
+
+test('router fixes live real-world pitfalls: computer.type text+value target, Enter keyDown+CR, and slow-iframe navigate early DOM-ready release', async () => {
+  const prevChrome = globalThis.chrome;
+  const resolveCalls = [];
+  const cdpCalls = [];
+  let tabUrl = 'about:blank';
+  let tabStatus = 'complete';
+
+  globalThis.chrome = {
+    tabs: {
+      async get(id) {
+        return { id, windowId: 1, url: tabUrl, title: 'Live Test', active: false, status: tabStatus, discarded: false };
+      },
+      async query() {
+        return [{ id: 12, windowId: 1, url: tabUrl, title: 'Live Test', active: false, status: tabStatus }];
+      },
+      async update(_id, patch) {
+        if (patch.url) {
+          tabUrl = patch.url;
+          tabStatus = 'loading'; // stays 'loading' forever due to simulated 30s 3rd-party iframe!
+        }
+      },
+      onUpdated: { addListener() {}, removeListener() {} },
+      async sendMessage(_tabId, msg) {
+        if (msg.type === 'AGENTLIMB_STATE_DIGEST') {
+          return { ok: true, readyState: 'interactive', url: tabUrl, title: 'Live Test', nodeCount: 120, textLen: 400, textHash: 'h1' };
+        }
+        if (msg.type === 'AGENTLIMB_RESOLVE_TARGET') {
+          resolveCalls.push(msg.options);
+          const y = msg.options.text === 'Special instructions' ? 420 : 120;
+          return { ok: true, x: 300, y, ref: 11 };
+        }
+        return { ok: true };
+      },
+    },
+    permissions: { async contains() { return true; } },
+  };
+
+  const dbg = {
+    isAttached() { return true; },
+    async attach() {},
+    async setFocusEmulation() {},
+    async muteForControl() {},
+    restoreMute() {},
+    async send(_tabId, method, params) {
+      cdpCalls.push({ method, params });
+      return {};
+    },
+    status() { return {}; },
+  };
+
+  try {
+    const router = createRouter({ debugger: dbg, stateSettleMs: 0 });
+    const started = Date.now();
+    const navRes = await router.execute('navigate', {
+      tabId: 12,
+      url: 'https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/examples/dialog/',
+      timeout: 8000,
+    });
+    const elapsed = Date.now() - started;
+    assert.equal(navRes.ok, true);
+    assert.equal(navRes.warning, undefined, 'slow 3rd-party iframe must not cause load wait timed out once main DOM settles');
+    assert.ok(elapsed < 3500, `expected early DOM-ready release < 3.5s, got ${elapsed}ms`);
+
+    const typeRes = await router.execute('computer', {
+      tabId: 12,
+      action: 'type',
+      text: 'Special instructions',
+      role: 'textbox',
+      scope: 'dialog',
+      value: 'Ring bell twice',
+    });
+    assert.equal(typeRes.ok, true);
+    assert.equal(typeRes.typed, 'Ring bell twice'.length);
+    assert.equal(resolveCalls.length, 1);
+    assert.equal(resolveCalls[0].text, 'Special instructions', 'must pass target label text to resolvePoint when value is provided');
+    const mousePress = cdpCalls.find((c) => c.method === 'Input.dispatchMouseEvent' && c.params.type === 'mousePressed');
+    assert.equal(mousePress.params.y, 420, 'must click Special instructions (y=420), not first textbox (y=120)');
+    const insertCmd = cdpCalls.find((c) => c.method === 'Input.insertText');
+    assert.equal(insertCmd.params.text, 'Ring bell twice');
+
+    await router.execute('computer', { tabId: 12, action: 'key', key: 'Enter' });
+    const enterDown = cdpCalls.find((c) => c.method === 'Input.dispatchKeyEvent' && c.params.key === 'Enter' && c.params.type !== 'keyUp');
+    assert.equal(enterDown.params.type, 'keyDown');
+    assert.equal(enterDown.params.text, '\r');
+  } finally {
+    globalThis.chrome = prevChrome;
+  }
+});

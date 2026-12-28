@@ -237,8 +237,22 @@ export function createBridge({
       const baseNote = grantedBrowsers.length > 1
         ? `Multiple Chrome profiles are connected (${grantedBrowsers.map((b) => `${b.label} [${b.id}]`).join(', ')}). Pass the "browser" argument on tool calls to target a specific profile, or ask the user which browser to operate if their request is ambiguous.`
         : 'You are connected and authorized. Trust persists across restarts, so nothing needs to be re-paired, restarted or approved. Tell the user "Connected" and start the task.';
+      const parseVerParts = (v) => String(v || '').split(/[^0-9]+/).filter(Boolean).map(Number);
+      const cmpVer = (a, b) => {
+        const pa = parseVerParts(a);
+        const pb = parseVerParts(b);
+        const len = Math.max(pa.length, pb.length);
+        for (let i = 0; i < len; i++) {
+          const diff = (pa[i] || 0) - (pb[i] || 0);
+          if (diff !== 0) return diff;
+        }
+        return 0;
+      };
+      const mismatchRemediation = versionMismatch && cmpVer(reportedExtensionVersion, hostVersion) < 0
+        ? `Open chrome://extensions and click Reload on AgentLimb (or update the extension) so the browser runs ${hostVersion}.`
+        : 'Re-run `node bin/agentlimb.mjs install` from the extension folder and reload/restart your MCP server so new tools match.';
       note = versionMismatch
-        ? `${baseNote} Version mismatch detected: Chrome extension is ${reportedExtensionVersion} while local MCP host is ${hostVersion}. Re-run \`node bin/agentlimb.mjs install\` from the extension folder and reload/restart your MCP server so new tools match.`
+        ? `${baseNote} Version mismatch detected: Chrome extension is ${reportedExtensionVersion} while local MCP host is ${hostVersion}. ${mismatchRemediation}`
         : baseNote;
     } else if (connection) {
       note = 'A browser is connected but has not authorized this AI yet. Ask the user to click the copy-prompt button in the AgentLimb side panel, then retry. Do not change the MCP config or restart.';

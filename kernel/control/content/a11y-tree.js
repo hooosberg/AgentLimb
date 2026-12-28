@@ -37,6 +37,8 @@
     elementMap: Object.create(null), // ref -> {el, frameOffset}
     reverseMap: new WeakMap(), // el -> ref
     lastTreeLines: new Map(), // ref -> rendered line signature (for mode: "diff")
+    lastTreeScope: '',
+    lastTreeUrl: '',
     lastInnerScroll: '',
   };
   window.__agentlimbAX = state;
@@ -304,12 +306,18 @@
     const mode = options.mode === 'diff' ? 'diff' : 'full';
     const maxDepth = Math.min(Number(options.depth) || MAX_DEPTH, 30);
     const limit = Math.min(Number(options.limit) || 100, 300);
+    const scopeKey = options.scope ? String(options.scope).trim() : '';
+    const currentUrl = String(location.href || '');
+    const prevTreeLines = (state.lastTreeScope === scopeKey && state.lastTreeUrl === currentUrl)
+      ? state.lastTreeLines
+      : new Map();
     const lines = [];
     const refs = [];
     const currentLines = new Map();
     const visitedRoots = new Set();
     let budget = MAX_NODES;
     let truncated = false;
+    let changedCount = 0;
     let unchangedCount = 0;
 
     function walkContainer(container, depth, frameOffset) {
@@ -384,11 +392,12 @@
       currentLines.set(ref, sig);
 
       if (mode === 'diff') {
-        const prevSig = state.lastTreeLines.get(ref);
+        const prevSig = prevTreeLines.get(ref);
         if (prevSig === sig) {
           unchangedCount += 1;
         } else {
           lines.push(`${prevSig == null ? '+' : '~'} ${sig}`);
+          changedCount += 1;
         }
       } else {
         lines.push(`${'  '.repeat(depth)}- ${sig}`);
@@ -424,17 +433,16 @@
         }
       }
 
-      if (!options.scope) {
-        // In diff mode keep closed-out check: report removed count
-        let removedCount = 0;
-        if (mode === 'diff' && state.lastTreeLines.size > 0) {
-          for (const oldRef of state.lastTreeLines.keys()) {
-            if (!currentLines.has(oldRef)) removedCount += 1;
-          }
-          if (removedCount > 0) lines.push(`(- ${removedCount} previous elements closed/hidden)`);
+      let removedCount = 0;
+      if (mode === 'diff' && prevTreeLines.size > 0) {
+        for (const oldRef of prevTreeLines.keys()) {
+          if (!currentLines.has(oldRef)) removedCount += 1;
         }
-        state.lastTreeLines = currentLines;
+        if (removedCount > 0) lines.push(`(- ${removedCount} previous elements closed/hidden)`);
       }
+      state.lastTreeLines = currentLines;
+      state.lastTreeScope = scopeKey;
+      state.lastTreeUrl = currentUrl;
 
       // Zero-cost passive WebMCP (`navigator.modelContext`) contract discovery
       let webmcpTools;
@@ -455,7 +463,7 @@
         count: refs.length,
         refs,
         truncated,
-        ...(mode === 'diff' ? { mode: 'diff', changedCount: lines.length, unchangedCount } : {}),
+        ...(mode === 'diff' ? { mode: 'diff', changedCount, unchangedCount, ...(removedCount > 0 ? { removedCount } : {}) } : {}),
         ...(webmcpTools?.length ? { webmcpTools } : {}),
       };
     } catch (error) {
@@ -865,6 +873,10 @@
           }
         }
       }
+      if (prevented) {
+        // Let frameworks (Lexical / Slate / ProseMirror) flush scheduled VDOM updates before reading innerText.
+        await new Promise((r) => setTimeout(r, 0));
+      }
       return { ok: true, value: String(el.innerText ?? el.textContent ?? '').replace(/\n$/, '') };
     }
 
@@ -1075,11 +1087,15 @@
         const rawControls = [];
         collectDeepElements(topOverlay.el, null, topOverlay.frameOffset, rawControls);
         for (const { el, frameOffset } of rawControls) {
-          if (controls.length >= 12) break;
+          if (controls.length >= 16) break;
           if (isHidden(el) || !isInteractive(el)) continue;
+          const tag = el.tagName ? el.tagName.toLowerCase() : '';
+          if (tag === 'label' && (el.control || el.htmlFor || el.querySelector?.('input, textarea, select'))) continue;
+          const role = roleOf(el);
+          if (role === 'generic' && !el.hasAttribute?.('onclick') && !el.isContentEditable) continue;
           controls.push({
             ref: refFor(el, frameOffset),
-            role: roleOf(el),
+            role,
             name: accessibleName(el).slice(0, 60),
           });
         }
@@ -1108,6 +1124,7 @@
 
     return {
       ok: true,
+      readyState: String(document.readyState || ''),
       url: String(location.href || ''),
       title: String(document.title || ''),
       scrollX: Math.round(Number(window.scrollX || 0)),
