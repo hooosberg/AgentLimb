@@ -1,7 +1,7 @@
 {
   "name": "agentlimb",
-  "version": "0.9.6",
-  "agentlimbBuild": "l29",
+  "version": "0.9.7",
+  "agentlimbBuild": "l30",
   "license": "MIT",
   "homepage": "https://agentlimb.com/",
   "repository": {
@@ -29,6 +29,7 @@
     "test": "node --test --test-force-exit --test-concurrency=1 tests/*.test.mjs",
     "package": "node scripts/package.mjs",
     "bench": "node scripts/pairing-bench.mjs",
+    "bench:longchain": "node scripts/longchain-bench.mjs",
     "monkey": "node scripts/pairing-monkey.mjs",
     "monkey:panel": "node scripts/panel-monkey.mjs",
     "smoke:panel": "node scripts/smoke-client-list.mjs",

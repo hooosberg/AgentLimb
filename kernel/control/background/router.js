@@ -1,12 +1,12 @@
 /**
  * AgentLimb tool router
  *
- * Executes HOST_TOOLS against Chrome. Design goals (aligned with modern
- * agent-browser toolsets):
- *   - refs come from the always-present a11y content script (no per-call injection)
- *   - pointer/keyboard actions go through CDP on a PERSISTENT debugger session
- *   - background tabs are driven with focus emulation instead of focus stealing
- *   - batch actions run in one round trip
+ * High-speed executor for HOST_TOOLS against Chrome:
+ *   - zero-overhead batch pipeline (single pre/post state digest across N batch steps,
+ *     cached tab handle, zero intermediate settle sleeps)
+ *   - semantic just-in-time targeting (`text` + `role` + `scope`) on computer/form_input/scroll
+ *   - persistent CDP debugger session with cached focus emulation & native JS dialog handling
+ *   - 1:1 CSS viewport fast screenshots & network response body lookup
  */
 
 import { computeStateDelta } from '../../shared/state-delta.js';
@@ -47,7 +47,7 @@ for (let d = 0; d <= 9; d++) KEY_MAP[String(d)] = { key: String(d), code: `Digit
 const INJECTABLE = /^(https?|file):/i;
 const RESTRICTED_GALLERY = /^https:\/\/(?:chromewebstore\.google\.com|chrome\.google\.com\/webstore)(?:\/|$)/i;
 
-export function createRouter({ debugger: dbg, indicator, marker = null, pageMessageTimeoutMs = 8000, loadAxScript = null, stateSettleMs = 40 }) {
+export function createRouter({ debugger: dbg, indicator, marker = null, pageMessageTimeoutMs = 8000, loadAxScript = null, stateSettleMs = 12 }) {
   /** Tabs currently being driven by an agent (for the in-page indicator). */
   const driving = new Set();
   /** Tabs created or navigated in this session (not stale pre-reload tabs). */
@@ -57,20 +57,17 @@ export function createRouter({ debugger: dbg, indicator, marker = null, pageMess
   let axScriptPromise = null;
   /** Latched when a fresh complete http(s) tab refuses content-script messaging (Chrome "On click" mode). */
   let suspectedSiteAccessRestricted = false;
-  /**
-   * The tab the agent is working on. Calls without a tabId stick to it instead of
-   * following whatever tab the user happens to be looking at, so switching to
-   * another tab (a video, a chat…) never redirects the agent's next action.
-   *
-   * When multiple concurrent sessions/channels share the same browser, each
-   * channelKey (bridge port) tracks its own sticky tab so omitted tabIds never
-   * cross-talk onto another agent's tab.
-   */
   let agentTabId = null;
   const channelAgentTabs = new Map();
 
   // ── helpers ────────────────────────────────────────────────────────────────
-  async function resolveTab(tabId, channelKey = null) {
+  async function resolveTab(tabId, channelKey = null, batchState = null) {
+    if (batchState?.cachedTab) {
+      if (tabId == null || batchState.cachedTab.id === tabId) {
+        return batchState.cachedTab;
+      }
+    }
+    let resolved;
     if (tabId != null) {
       let tab;
       try {
@@ -78,32 +75,33 @@ export function createRouter({ debugger: dbg, indicator, marker = null, pageMess
       } catch (_) {
         throw new Error(`tab ${tabId} not found`);
       }
-      // A tab created microseconds ago reports url:'' until the navigation
-      // commits. Waiting here makes every tool usable right after tab_new.
       if (!tab.url) tab = (await waitForTabUrl(tabId, { timeoutMs: 4000 })) || tab;
-      return claim(tab, channelKey);
-    }
-    if (channelKey != null && channelAgentTabs.has(channelKey)) {
+      resolved = claim(tab, channelKey);
+    } else if (channelKey != null && channelAgentTabs.has(channelKey)) {
       const ownId = channelAgentTabs.get(channelKey);
       const stickyOwn = await chrome.tabs.get(ownId).catch(() => null);
-      if (stickyOwn) return claim(stickyOwn, channelKey);
-      channelAgentTabs.delete(channelKey);
+      if (stickyOwn) resolved = claim(stickyOwn, channelKey);
+      else channelAgentTabs.delete(channelKey);
     }
-    if (agentTabId != null) {
+    if (!resolved && agentTabId != null) {
       const sticky = await chrome.tabs.get(agentTabId).catch(() => null);
-      if (sticky) return claim(sticky, channelKey);
-      agentTabId = null; // closed: fall back to what the user is looking at
+      if (sticky) resolved = claim(sticky, channelKey);
+      else agentTabId = null;
     }
-    const [active] = await chrome.tabs.query({ active: true, currentWindow: true });
-    if (!active) {
-      const [any] = await chrome.tabs.query({ active: true });
-      if (!any) throw new Error('no active tab available');
-      return claim(any, channelKey);
+    if (!resolved) {
+      const [active] = await chrome.tabs.query({ active: true, currentWindow: true });
+      if (active) {
+        resolved = claim(active, channelKey);
+      } else {
+        const [any] = await chrome.tabs.query({ active: true });
+        if (!any) throw new Error('no active tab available');
+        resolved = claim(any, channelKey);
+      }
     }
-    return claim(active, channelKey);
+    if (batchState) batchState.cachedTab = resolved;
+    return resolved;
   }
 
-  /** Remember the agent's tab and show it on the tab strip (cosmetic, never throws). */
   function claim(tab, channelKey = null) {
     agentTabId = tab.id;
     if (channelKey != null) channelAgentTabs.set(channelKey, tab.id);
@@ -111,12 +109,11 @@ export function createRouter({ debugger: dbg, indicator, marker = null, pageMess
     return tab;
   }
 
-  /** Poll until a tab has a committed URL (or give up after timeoutMs). */
   async function waitForTabUrl(tabId, { timeoutMs = 3000 } = {}) {
     const deadline = Date.now() + timeoutMs;
     let tab = await chrome.tabs.get(tabId).catch(() => null);
     while (tab && !tab.url && Date.now() < deadline) {
-      await new Promise((r) => setTimeout(r, 120));
+      await new Promise((r) => setTimeout(r, 80));
       tab = await chrome.tabs.get(tabId).catch(() => null);
     }
     return tab;
@@ -256,6 +253,10 @@ export function createRouter({ debugger: dbg, indicator, marker = null, pageMess
   }
 
   function formatUnreachableError(tab, err, isFreshTab) {
+    const openDialog = dbg?.getOpenDialog?.(tab.id);
+    if (openDialog) {
+      return `JavaScript ${openDialog.type} dialog is blocking tab ${tab.id} ("${openDialog.message}") — call computer({ action: "dialog", accept: true }) or accept: false to unblock.`;
+    }
     const origin = (() => {
       try { return new URL(tab.url).origin; } catch (_) { return tab.url || 'this site'; }
     })();
@@ -265,7 +266,7 @@ export function createRouter({ debugger: dbg, indicator, marker = null, pageMess
     return `content script unreachable on tab ${tab.id} (${tab.url || 'unknown'}) — either Chrome Site access for AgentLimb is set to "On click" (open chrome://extensions -> AgentLimb -> Details -> Site access -> "On all sites"), or the tab was open before extension reload (reload via navigate) (${err.message})`;
   }
 
-  async function wakeOrWaitTab(tabObj, remainingMs) {
+  async function wakeOrWaitTab(tabObj, remainingMs, { maxLoadingWaitMs = 500 } = {}) {
     if (tabObj.discarded && typeof chrome.tabs.reload === 'function') {
       await chrome.tabs.reload(tabObj.id);
       freshSessionTabs.add(tabObj.id);
@@ -276,15 +277,35 @@ export function createRouter({ debugger: dbg, indicator, marker = null, pageMess
       return true;
     }
     if (tabObj.status === 'loading') {
-      await waitForTabLoad(tabObj.id, Math.max(300, Math.min(remainingMs, 8000)));
+      await waitForTabLoad(tabObj.id, Math.max(100, Math.min(remainingMs, maxLoadingWaitMs)));
       return true;
     }
     return false;
   }
 
   async function pageMessage(tab, message, timeoutMs = pageMessageTimeoutMs) {
+    const openDialog = dbg?.getOpenDialog?.(tab.id);
+    if (openDialog) {
+      throw new Error(`JavaScript ${openDialog.type} dialog is blocking tab ${tab.id} ("${openDialog.message}") — call computer({ action: "dialog", accept: true }) or accept: false to unblock.`);
+    }
+
+    // Fast path for pre-reload tabs that already established a fallback isolated world
+    const existingWorld = isolatedWorlds.get(tab.id);
+    if (existingWorld && existingWorld.url === (tab.url || '') && typeof dbg?.send === 'function') {
+      try {
+        return await fallbackPageMessageViaDebugger(tab, message, timeoutMs);
+      } catch (_) {
+        isolatedWorlds.delete(tab.id);
+      }
+    }
+
     const deadline = Date.now() + timeoutMs;
-    await wakeOrWaitTab(tab, timeoutMs);
+    // Only pre-wake discarded tabs up front. Never block for 8s on `status === 'loading'`
+    // before trying sendPageOnce — a11y-tree.js runs at document_start and answers as
+    // soon as DOMContentLoaded fires, even if slow 3rd-party subresources keep the tab spinner loading!
+    if (tab.discarded) {
+      await wakeOrWaitTab(tab, timeoutMs);
+    }
 
     const backoffs = [150, 350, 600];
     for (let attempt = 0; attempt <= backoffs.length; attempt += 1) {
@@ -294,6 +315,10 @@ export function createRouter({ debugger: dbg, indicator, marker = null, pageMess
         suspectedSiteAccessRestricted = false;
         return res;
       } catch (err) {
+        if (dbg?.getOpenDialog?.(tab.id)) {
+          const dlg = dbg.getOpenDialog(tab.id);
+          throw new Error(`JavaScript ${dlg.type} dialog is blocking tab ${tab.id} ("${dlg.message}") — call computer({ action: "dialog", accept: true }) or accept: false to unblock.`);
+        }
         if (!isTransientDisconnectError(err)) throw err;
         if (attempt === 0 && !(await hasHostPermission(tab.url))) {
           if (/^file:/i.test(tab.url || '')) {
@@ -317,7 +342,7 @@ export function createRouter({ debugger: dbg, indicator, marker = null, pageMess
           try {
             return await fallbackPageMessageViaDebugger(fresh, message, Math.max(500, deadline - Date.now()));
           } catch (_) {
-            // Fall through to standard retry / diagnostic error if debugger attach/eval is unavailable (e.g. DevTools open).
+            // Fall through to standard retry / diagnostic error if debugger attach/eval is unavailable.
           }
         }
         if (attempt >= backoffs.length || Date.now() >= deadline - 100) {
@@ -333,10 +358,26 @@ export function createRouter({ debugger: dbg, indicator, marker = null, pageMess
   }
 
   async function captureStateDigest(tab) {
-    // Advisory, zero-side-effect probe: never trigger tab reload, permission latching,
-    // retry backoffs, or CDP isolated-world creation just to compute a state delta.
+    // Zero-side-effect probe: never trigger tab reload, permission latching, or new world creation.
+    if (dbg?.getOpenDialog?.(tab.id)) return null;
     try {
-      const res = await sendPageOnce(tab.id, { type: 'AGENTLIMB_STATE_DIGEST' }, 400);
+      const existingWorld = isolatedWorlds.get(tab.id);
+      if (existingWorld && existingWorld.url === (tab.url || '') && typeof dbg?.send === 'function') {
+        const evalRes = await dbg.send(
+          tab.id,
+          'Runtime.evaluate',
+          {
+            contextId: existingWorld.contextId,
+            expression: 'window.__agentlimbDispatch({ type: "AGENTLIMB_STATE_DIGEST" })',
+            returnByValue: true,
+            awaitPromise: true,
+          },
+          400,
+        );
+        const val = evalRes?.result?.value;
+        return val && val.ok && typeof val.nodeCount === 'number' ? val : null;
+      }
+      const res = await sendPageOnce(tab.id, { type: 'AGENTLIMB_STATE_DIGEST' }, 300);
       if (res && res.ok && typeof res.nodeCount === 'number') return res;
       return null;
     } catch (_) {
@@ -344,32 +385,41 @@ export function createRouter({ debugger: dbg, indicator, marker = null, pageMess
     }
   }
 
-  async function finalizeActionDelta(tab, beforeDigest, beforeTab) {
+  async function finalizeActionDelta(tab, beforeDigest, beforeTab, settleOverrideMs = stateSettleMs) {
     if (!beforeDigest) return null;
-    if (stateSettleMs > 0) {
-      await new Promise((r) => setTimeout(r, stateSettleMs));
+    const openDialog = dbg?.getOpenDialog?.(tab.id);
+    if (!openDialog && settleOverrideMs > 0) {
+      await new Promise((r) => setTimeout(r, settleOverrideMs));
     }
-    const afterTab = await chrome.tabs.get(tab.id).catch(() => null);
-    const afterDigest = afterTab ? await captureStateDigest(afterTab) : null;
+    const afterTabRaw = await chrome.tabs.get(tab.id).catch(() => null);
+    const jsDialog = dbg?.getOpenDialog?.(tab.id) || null;
+    const afterTab = afterTabRaw
+      ? (jsDialog ? { ...afterTabRaw, jsDialog } : afterTabRaw)
+      : (jsDialog ? { ...beforeTab, jsDialog } : null);
+    const afterDigest = (afterTabRaw && !jsDialog) ? await captureStateDigest(afterTabRaw) : null;
     return computeStateDelta(beforeDigest, afterDigest, beforeTab, afterTab);
+  }
+
+  async function recordBatchBaselineIfNeeded(tab, batchState) {
+    if (!batchState || batchState.mutated) return;
+    batchState.mutated = true;
+    batchState.tab = tab;
+    batchState.beforeTab = { url: tab.url || '', title: tab.title || '', status: tab.status || '' };
+    batchState.beforeDigest = await captureStateDigest(tab);
   }
 
   async function prepareForInput(tab, { showCursor = true } = {}) {
     const isActive = tab.active;
     if (!isActive) {
+      // Cached inside debugger.js so repeated steps on the same background tab take 0ms.
       await dbg.setFocusEmulation(tab.id, true);
       await dbg.muteForControl(tab.id);
     }
-    if (showCursor) {
+    if (showCursor && !driving.has(tab.id)) {
       driving.add(tab.id);
       chrome.tabs.sendMessage(tab.id, { type: 'AGENTLIMB_SHOW_INDICATOR', tabId: tab.id }, { frameId: 0 }).catch(() => {});
     }
     return isActive;
-  }
-
-  async function endInput(tab) {
-    // Focus emulation stays enabled only while we keep acting; Chrome clears it
-    // on detach. Leaving it on is harmless and avoids flapping.
   }
 
   function moveCursor(tab, x, y) {
@@ -380,20 +430,33 @@ export function createRouter({ debugger: dbg, indicator, marker = null, pageMess
     if (typeof args.x === 'number' && typeof args.y === 'number') {
       return { x: args.x, y: args.y };
     }
-    let selector = args.selector;
-    if (args.ref != null) {
+    // Preserve exact message types for ref / plain selector backward compatibility,
+    // and dispatch AGENTLIMB_RESOLVE_TARGET for semantic text/role/scope lookups.
+    if (args.ref != null && !args.scope) {
       const res = await pageMessage(tab, { type: 'AGENTLIMB_RESOLVE_REF', ref: args.ref });
       if (!res.ok) throw new Error(res.error || `cannot resolve ref ${args.ref}`);
-      return { x: res.x, y: res.y };
+      return { x: res.x, y: res.y, ...(res.ref != null ? { ref: res.ref } : {}) };
     }
-    if (selector) {
-      // Resolve inside the page: it scrolls the element into view first, so the
-      // coordinates are always inside the viewport.
-      const res = await pageMessage(tab, { type: 'AGENTLIMB_RESOLVE_SELECTOR', selector });
-      if (!res.ok) throw new Error(res.error || `selector not found: ${selector}`);
-      return { x: res.x, y: res.y };
+    if (args.selector && !args.text && !args.role && !args.scope) {
+      const res = await pageMessage(tab, { type: 'AGENTLIMB_RESOLVE_SELECTOR', selector: args.selector });
+      if (!res.ok) throw new Error(res.error || `selector not found: ${args.selector}`);
+      return { x: res.x, y: res.y, ...(res.ref != null ? { ref: res.ref } : {}) };
     }
-    throw new Error('provide ref, selector, or x/y coordinates');
+    if (args.text || args.role || args.scope || args.ref != null || args.selector) {
+      const res = await pageMessage(tab, {
+        type: 'AGENTLIMB_RESOLVE_TARGET',
+        options: {
+          ref: args.ref,
+          selector: args.selector,
+          text: args.text,
+          role: args.role,
+          scope: args.scope,
+        },
+      });
+      if (!res.ok) throw new Error(res.error || 'cannot resolve target element');
+      return { x: res.x, y: res.y, ...(res.ref != null ? { ref: res.ref } : {}) };
+    }
+    throw new Error('provide ref, selector, text/role, or x/y coordinates');
   }
 
   async function dispatchMouse(tab, type, x, y, extra = {}) {
@@ -447,11 +510,13 @@ export function createRouter({ debugger: dbg, indicator, marker = null, pageMess
       let settled = false;
       let sawLoading = false;
       let graceTimer;
+      let pollTimer;
       const clean = (res) => {
         if (settled) return;
         settled = true;
         clearTimeout(timer);
         clearTimeout(graceTimer);
+        clearInterval(pollTimer);
         chrome.tabs.onUpdated?.removeListener?.(listener);
         resolve(res);
       };
@@ -468,7 +533,16 @@ export function createRouter({ debugger: dbg, indicator, marker = null, pageMess
         }
       }
       chrome.tabs.onUpdated?.addListener?.(listener);
-      // Already complete?
+      pollTimer = setInterval(() => {
+        if (settled) return;
+        chrome.tabs.get(tabId).then((t) => {
+          if (!t || settled) return;
+          if (t.status === 'loading' || t.pendingUrl) sawLoading = true;
+          else if (t.status === 'complete' && (!expectNewLoad || sawLoading || (previousUrl && t.url && t.url !== previousUrl))) {
+            clean({ ok: true, waitedMs: Date.now() - started });
+          }
+        }).catch(() => {});
+      }, 150);
       chrome.tabs.get(tabId).then((t) => {
         if (!t || settled) return;
         if (!expectNewLoad) {
@@ -523,15 +597,12 @@ export function createRouter({ debugger: dbg, indicator, marker = null, pageMess
       };
     },
 
-    async tab_new({ url, active = false } = {}, channelKey = null) {
+    async tab_new({ url, active = false } = {}, channelKey = null, batchState = null) {
       let targetUrl = url || 'about:blank';
       if (targetUrl !== 'about:blank' && !/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(targetUrl)) {
         targetUrl = `https://${targetUrl}`;
       }
       const created = await chrome.tabs.create({ url: targetUrl, active: active === true });
-      // Mark only AI-created tabs. Never regroup the user's existing tabs.
-      // While the agent works the group is titled "⏳ AgentLimb" (see service-worker
-      // setBusy), so match both spellings or every busy moment would spawn a second group.
       const groups = await chrome.tabGroups.query({ windowId: created.windowId });
       const existing = groups.find((group) => group.color === 'orange' && /^(⏳ )?AgentLimb$/.test(group.title || ''));
       const groupId = await chrome.tabs.group({
@@ -539,20 +610,20 @@ export function createRouter({ debugger: dbg, indicator, marker = null, pageMess
         ...(existing ? { groupId: existing.id } : { createProperties: { windowId: created.windowId } }),
       });
       if (!existing) await chrome.tabGroups.update(groupId, { title: 'AgentLimb', color: 'orange', collapsed: false });
-      // Don't hand back a tab whose url is still '' — the very next tool call
-      // (read_page / wait / computer) would be rejected by assertInjectable.
       const tab = (await waitForTabUrl(created.id, { timeoutMs: url ? 10000 : 1500 })) || created;
       if (/^https?:/i.test(tab.url || targetUrl)) freshSessionTabs.add(tab.id);
       agentTabId = tab.id;
       if (channelKey != null) channelAgentTabs.set(channelKey, tab.id);
+      if (batchState) batchState.cachedTab = tab;
       return { ok: true, tab: describeTab(tab), group: { id: groupId, title: 'AgentLimb', color: 'orange' } };
     },
 
-    async tab_close({ tabId }) {
+    async tab_close({ tabId }, _channelKey = null, batchState = null) {
       await chrome.tabs.remove(tabId);
       driving.delete(tabId);
       freshSessionTabs.delete(tabId);
       isolatedWorlds.delete(tabId);
+      if (batchState?.cachedTab?.id === tabId) batchState.cachedTab = null;
       if (agentTabId === tabId) agentTabId = null;
       for (const [k, v] of channelAgentTabs) {
         if (v === tabId) channelAgentTabs.delete(k);
@@ -560,19 +631,21 @@ export function createRouter({ debugger: dbg, indicator, marker = null, pageMess
       return { ok: true, closed: tabId };
     },
 
-    async tab_activate({ tabId }, channelKey = null) {
-      const tab = await resolveTab(tabId, channelKey);
+    async tab_activate({ tabId }, channelKey = null, batchState = null) {
+      const tab = await resolveTab(tabId, channelKey, batchState);
       await chrome.windows.update(tab.windowId, { focused: true });
       await chrome.tabs.update(tabId, { active: true });
-      return { ok: true, tab: describeTab(await chrome.tabs.get(tabId)) };
+      const updated = await chrome.tabs.get(tabId);
+      if (batchState) batchState.cachedTab = updated;
+      return { ok: true, tab: describeTab(updated) };
     },
 
-    async read_page({ tabId, filter, depth, limit } = {}, channelKey = null) {
-      const tab = await resolveTab(tabId, channelKey);
+    async read_page({ tabId, filter, depth, limit, scope, mode } = {}, channelKey = null, batchState = null) {
+      const tab = await resolveTab(tabId, channelKey, batchState);
       assertInjectable(tab);
       const res = await pageMessage(tab, {
         type: 'AGENTLIMB_READ_PAGE',
-        options: { filter, depth, limit },
+        options: { filter, depth, limit, scope, mode },
       });
       if (!res.ok) throw new Error(res.error || 'read_page failed');
       return {
@@ -582,24 +655,33 @@ export function createRouter({ debugger: dbg, indicator, marker = null, pageMess
         tree: res.tree,
         elementCount: res.count,
         truncated: !!res.truncated,
+        ...(res.mode === 'diff' ? { mode: 'diff', changedCount: res.changedCount, unchangedCount: res.unchangedCount } : {}),
+        ...(res.webmcpTools ? { webmcpTools: res.webmcpTools } : {}),
       };
     },
 
-    async find({ tabId, query, selector, limit } = {}, channelKey = null) {
-      const tab = await resolveTab(tabId, channelKey);
+    async find({ tabId, query, selector, role, scope, limit } = {}, channelKey = null, batchState = null) {
+      const tab = await resolveTab(tabId, channelKey, batchState);
       assertInjectable(tab);
       const res = await pageMessage(tab, {
         type: 'AGENTLIMB_FIND',
-        options: { query, selector, limit },
+        options: { query, selector, role, scope, limit },
       });
       if (!res.ok) throw new Error(res.error || 'find failed');
       return { ok: true, count: res.count, matches: res.matches };
     },
 
-    async computer(args = {}, channelKey = null) {
-      const tab = await resolveTab(args.tabId, channelKey);
+    async computer(args = {}, channelKey = null, batchState = null) {
+      const tab = await resolveTab(args.tabId, channelKey, batchState);
       assertInjectable(tab);
       const action = args.action;
+
+      if (action === 'dialog') {
+        if (typeof dbg?.handleDialog !== 'function') {
+          throw new Error('debugger dialog handler unavailable');
+        }
+        return dbg.handleDialog(tab.id, { accept: args.accept !== false, promptText: args.promptText ?? args.text });
+      }
 
       if (action === 'screenshot') {
         await dbg.attach(tab.id);
@@ -612,14 +694,24 @@ export function createRouter({ debugger: dbg, indicator, marker = null, pageMess
             format: args.format || 'jpeg',
             fullPage: args.fullPage === true,
           });
-          return {
-            ok: true,
-            image: {
-              data: shot.data,
-              mimeType: `image/${shot.format}`,
-              quality: shot.quality,
-            },
+          const imagePayload = {
+            data: shot.data,
+            mimeType: `image/${shot.format}`,
+            quality: shot.quality,
+            ...(shot.viewport ? { viewport: shot.viewport } : {}),
           };
+          if (batchState) {
+            batchState.lastImage = imagePayload;
+            return {
+              ok: true,
+              screenshot: {
+                mimeType: imagePayload.mimeType,
+                quality: imagePayload.quality,
+                ...(imagePayload.viewport ? { viewport: imagePayload.viewport } : {}),
+              },
+            };
+          }
+          return { ok: true, image: imagePayload };
         } finally {
           if (wasDriving) {
             chrome.tabs.sendMessage(tab.id, { type: 'AGENTLIMB_SHOW_INDICATOR', tabId: tab.id }, { frameId: 0 }).catch(() => {});
@@ -628,16 +720,26 @@ export function createRouter({ debugger: dbg, indicator, marker = null, pageMess
       }
 
       await prepareForInput(tab);
-      const trackDelta = action !== 'hover';
+      const inBatch = Boolean(batchState);
+      const trackDelta = action !== 'hover' && !inBatch;
+      if (inBatch && action !== 'hover') {
+        await recordBatchBaselineIfNeeded(tab, batchState);
+      }
       const beforeTab = trackDelta ? { url: tab.url || '', title: tab.title || '', status: tab.status || '' } : null;
       const beforeDigest = trackDelta ? await captureStateDigest(tab) : null;
 
       if (action === 'type') {
-        const text = args.text != null ? args.text : args.value;
+        const text = args.text != null && (args.ref != null || args.selector || args.x != null)
+          ? args.text
+          : (args.value != null ? args.value : args.text);
         if (text == null) throw new Error('type action requires text');
-        // Focus the target first when a ref/selector is given.
-        if (args.ref != null || args.selector) {
-          const point = await resolvePoint(tab, args);
+        if (args.ref != null || args.selector || args.role) {
+          const point = await resolvePoint(tab, {
+            ref: args.ref,
+            selector: args.selector,
+            role: args.role,
+            scope: args.scope,
+          });
           await dispatchMouse(tab, 'mousePressed', point.x, point.y, { buttons: 1 });
           await dispatchMouse(tab, 'mouseReleased', point.x, point.y, { buttons: 0 });
         }
@@ -647,14 +749,14 @@ export function createRouter({ debugger: dbg, indicator, marker = null, pageMess
           if (parts[i]) await dbg.send(tab.id, 'Input.insertText', { text: parts[i] });
           if (i < parts.length - 1) await pressKey(tab, 'Enter');
         }
-        const delta = await finalizeActionDelta(tab, beforeDigest, beforeTab);
+        const delta = trackDelta ? await finalizeActionDelta(tab, beforeDigest, beforeTab) : null;
         return { ok: true, typed: raw.length, ...(delta ? { delta } : {}) };
       }
 
       if (action === 'key') {
         if (!args.key) throw new Error('key action requires key');
         await pressKey(tab, args.key, args.modifiers);
-        const delta = await finalizeActionDelta(tab, beforeDigest, beforeTab);
+        const delta = trackDelta ? await finalizeActionDelta(tab, beforeDigest, beforeTab) : null;
         return { ok: true, key: args.key, ...(delta ? { delta } : {}) };
       }
 
@@ -663,14 +765,37 @@ export function createRouter({ debugger: dbg, indicator, marker = null, pageMess
           : typeof args.amount === 'number'
             ? (args.direction === 'up' ? -Math.abs(args.amount) : Math.abs(args.amount)) * 100
             : 600;
-        await dispatchMouse(tab, 'mouseWheel', args.x ?? 100, args.y ?? 100, { deltaX: 0, deltaY });
-        const delta = await finalizeActionDelta(tab, beforeDigest, beforeTab);
-        return { ok: true, scrolled: deltaY, ...(delta ? { delta } : {}) };
+        let wheelX = args.x ?? 100;
+        let wheelY = args.y ?? 100;
+        let scrolledContainer = false;
+        if (args.ref != null || args.selector || args.text || args.role) {
+          const sRes = await pageMessage(tab, {
+            type: 'AGENTLIMB_SCROLL_TARGET',
+            options: {
+              ref: args.ref,
+              selector: args.selector,
+              text: args.text,
+              role: args.role,
+              scope: args.scope,
+              deltaX: 0,
+              deltaY,
+            },
+          });
+          if (!sRes.ok) throw new Error(sRes.error || 'scroll target not found');
+          wheelX = sRes.x ?? wheelX;
+          wheelY = sRes.y ?? wheelY;
+          scrolledContainer = Boolean(sRes.scrolledContainer);
+        }
+        if (!scrolledContainer) {
+          await dispatchMouse(tab, 'mouseWheel', wheelX, wheelY, { deltaX: 0, deltaY });
+        }
+        const delta = trackDelta ? await finalizeActionDelta(tab, beforeDigest, beforeTab) : null;
+        return { ok: true, scrolled: deltaY, ...(scrolledContainer ? { scrolledContainer: true } : {}), ...(delta ? { delta } : {}) };
       }
 
       if (action === 'drag') {
-        const from = await resolvePoint(tab, { ref: args.ref, selector: args.selector, x: args.x, y: args.y });
-        const to = await resolvePoint(tab, { ref: args.ref2, selector: args.selector2, x: args.x2, y: args.y2 });
+        const from = await resolvePoint(tab, { ref: args.ref, selector: args.selector, text: args.text, role: args.role, scope: args.scope, x: args.x, y: args.y });
+        const to = await resolvePoint(tab, { ref: args.ref2, selector: args.selector2, text: args.text2, role: args.role2, scope: args.scope, x: args.x2, y: args.y2 });
         await dispatchMouse(tab, 'mouseMoved', from.x, from.y);
         await dispatchMouse(tab, 'mousePressed', from.x, from.y);
         const steps = 8;
@@ -681,7 +806,7 @@ export function createRouter({ debugger: dbg, indicator, marker = null, pageMess
             { buttons: 1 });
         }
         await dispatchMouse(tab, 'mouseReleased', to.x, to.y);
-        const delta = await finalizeActionDelta(tab, beforeDigest, beforeTab);
+        const delta = trackDelta ? await finalizeActionDelta(tab, beforeDigest, beforeTab) : null;
         return { ok: true, from, to, ...(delta ? { delta } : {}) };
       }
 
@@ -698,29 +823,45 @@ export function createRouter({ debugger: dbg, indicator, marker = null, pageMess
       await dispatchMouse(tab, 'mouseMoved', point.x, point.y);
       await dispatchMouse(tab, 'mousePressed', point.x, point.y, { button, buttons, clickCount });
       await dispatchMouse(tab, 'mouseReleased', point.x, point.y, { button, buttons: 0, clickCount });
-      const delta = await finalizeActionDelta(tab, beforeDigest, beforeTab);
+      const delta = trackDelta ? await finalizeActionDelta(tab, beforeDigest, beforeTab) : null;
       return { ok: true, ...point, action, ...(delta ? { delta } : {}) };
     },
 
-    async form_input({ tabId, ref, selector, value } = {}, channelKey = null) {
-      const tab = await resolveTab(tabId, channelKey);
+    async form_input({ tabId, ref, selector, text, role, scope, value } = {}, channelKey = null, batchState = null) {
+      const tab = await resolveTab(tabId, channelKey, batchState);
       assertInjectable(tab);
-      const beforeTab = { url: tab.url || '', title: tab.title || '', status: tab.status || '' };
-      const beforeDigest = await captureStateDigest(tab);
+      if (!tab.active && dbg?.isAttached?.(tab.id)) {
+        await dbg.setFocusEmulation(tab.id, true);
+      }
+      const inBatch = Boolean(batchState);
+      if (inBatch) {
+        await recordBatchBaselineIfNeeded(tab, batchState);
+      }
+      const beforeTab = !inBatch ? { url: tab.url || '', title: tab.title || '', status: tab.status || '' } : null;
+      const beforeDigest = !inBatch ? await captureStateDigest(tab) : null;
+      const options = {
+        ...(ref != null ? { ref } : {}),
+        ...(selector ? { selector } : {}),
+        ...(text ? { text } : {}),
+        ...(role ? { role } : {}),
+        ...(scope ? { scope } : {}),
+        value,
+      };
       const res = await pageMessage(tab, {
         type: 'AGENTLIMB_FORM_INPUT',
-        options: { ref, selector, value },
+        options,
       });
       if (!res.ok) throw new Error(res.error || 'form_input failed');
-      const delta = await finalizeActionDelta(tab, beforeDigest, beforeTab);
+      // form_input mutates DOM synchronously before returning: 0ms settle sleep needed!
+      const delta = !inBatch ? await finalizeActionDelta(tab, beforeDigest, beforeTab, 0) : null;
       return delta ? { ...res, delta } : res;
     },
 
-    async upload_file({ tabId, ref, selector, files, timeout = 1500 } = {}, channelKey = null) {
+    async upload_file({ tabId, ref, selector, files, timeout = 1500 } = {}, channelKey = null, batchState = null) {
       if (!Array.isArray(files) || files.length === 0 || !files.every((f) => typeof f === 'string' && f.trim())) {
         throw new Error('upload_file requires a non-empty files array of absolute paths');
       }
-      const tab = await resolveTab(tabId, channelKey);
+      const tab = await resolveTab(tabId, channelKey, batchState);
       assertInjectable(tab);
       await prepareForInput(tab, { showCursor: false });
 
@@ -858,10 +999,11 @@ export function createRouter({ debugger: dbg, indicator, marker = null, pageMess
       }
     },
 
-    async navigate({ url, tabId, waitForLoad = true, timeout = 15000 } = {}, channelKey = null) {
-      const tab = await resolveTab(tabId, channelKey);
+    async navigate({ url, tabId, waitForLoad = true, timeout = 15000 } = {}, channelKey = null, batchState = null) {
+      const tab = await resolveTab(tabId, channelKey, batchState);
       const previousUrl = tab.url || '';
       const stripHash = (u) => String(u || '').split('#')[0];
+      if (batchState) batchState.cachedTab = null;
       if (url === 'back') {
         await chrome.tabs.goBack(tab.id);
         freshSessionTabs.add(tab.id);
@@ -892,8 +1034,8 @@ export function createRouter({ debugger: dbg, indicator, marker = null, pageMess
       return { ok: true, url: targetUrl };
     },
 
-    async javascript_eval({ expression, tabId, timeout = 15000 } = {}, channelKey = null) {
-      const tab = await resolveTab(tabId, channelKey);
+    async javascript_eval({ expression, tabId, timeout = 15000 } = {}, channelKey = null, batchState = null) {
+      const tab = await resolveTab(tabId, channelKey, batchState);
       assertInjectable(tab);
       const evalTimeout = Math.max(1000, Math.min(Number.isFinite(Number(timeout)) ? Number(timeout) : 15000, 25000));
       let result;
@@ -917,24 +1059,29 @@ export function createRouter({ debugger: dbg, indicator, marker = null, pageMess
       return { ok: true, result: result.result?.value };
     },
 
-    async wait({ tabId, selector, text, condition, timeout } = {}, channelKey = null) {
-      const tab = await resolveTab(tabId, channelKey);
+    async wait({ tabId, selector, text, condition, timeout } = {}, channelKey = null, batchState = null) {
+      const tab = await resolveTab(tabId, channelKey, batchState);
       assertInjectable(tab);
       const res = await pageMessage(tab, {
         type: 'AGENTLIMB_WAIT',
         options: { selector, text, condition, timeout },
       }, Math.min((timeout || 10000) + 5000, 40000));
+      if (!res?.ok) throw new Error(res?.error || `wait failed for ${condition || 'condition'}`);
       return res;
     },
 
-    async read_console_messages({ tabId, limit, level } = {}, channelKey = null) {
-      const tab = await resolveTab(tabId, channelKey);
+    async read_console_messages({ tabId, limit, level } = {}, channelKey = null, batchState = null) {
+      const tab = await resolveTab(tabId, channelKey, batchState);
       const items = dbg.readConsole(tab.id, { limit, level });
       return { ok: true, count: items.length, messages: items };
     },
 
-    async read_network_requests({ tabId, limit, urlFilter } = {}, channelKey = null) {
-      const tab = await resolveTab(tabId, channelKey);
+    async read_network_requests({ tabId, limit, urlFilter, requestId } = {}, channelKey = null, batchState = null) {
+      const tab = await resolveTab(tabId, channelKey, batchState);
+      if (requestId && typeof dbg?.readNetworkBody === 'function') {
+        const detail = await dbg.readNetworkBody(tab.id, requestId);
+        return { ok: true, request: detail };
+      }
       const items = dbg.readNetwork(tab.id, { limit, urlFilter });
       return { ok: true, count: items.length, requests: items };
     },
@@ -942,6 +1089,14 @@ export function createRouter({ debugger: dbg, indicator, marker = null, pageMess
     async browser_batch({ actions } = {}, channelKey = null) {
       if (!Array.isArray(actions) || !actions.length) throw new Error('browser_batch requires actions[]');
       if (actions.length > 20) throw new Error('browser_batch supports at most 20 actions');
+      const batchState = {
+        cachedTab: null,
+        mutated: false,
+        tab: null,
+        beforeTab: null,
+        beforeDigest: null,
+        lastImage: null,
+      };
       const results = [];
       for (const entry of actions) {
         const name = entry && entry.tool;
@@ -951,16 +1106,24 @@ export function createRouter({ debugger: dbg, indicator, marker = null, pageMess
           continue;
         }
         try {
-          const result = await fn(entry.args || {}, channelKey);
+          const result = await fn(entry.args || {}, channelKey, batchState);
           results.push({ tool: name, ...result });
         } catch (error) {
           const fault = classifyAgentLimbFault(error.message, name);
           results.push({ tool: name, ok: false, error: error.message, faultLayer: fault.layer });
-          // Stop the batch on failure — subsequent steps likely depend on it.
           break;
         }
       }
-      return { ok: results.every((r) => r.ok !== false), results };
+      let delta = null;
+      if (batchState.mutated && batchState.tab && batchState.beforeDigest) {
+        delta = await finalizeActionDelta(batchState.tab, batchState.beforeDigest, batchState.beforeTab);
+      }
+      return {
+        ok: results.every((r) => r.ok !== false),
+        results,
+        ...(delta ? { delta } : {}),
+        ...(batchState.lastImage ? { batchImage: batchState.lastImage } : {}),
+      };
     },
 
     async ping() {
@@ -971,7 +1134,7 @@ export function createRouter({ debugger: dbg, indicator, marker = null, pageMess
   async function execute(toolName, args = {}, { channelKey = null } = {}) {
     const fn = tools[toolName];
     if (!fn) throw new Error(`unknown tool: ${toolName}`);
-    return fn(args, channelKey);
+    return fn(args, channelKey, null);
   }
 
   return {

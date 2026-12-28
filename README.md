@@ -10,9 +10,9 @@
 
 **[Install on Chrome Web Store (5.0★)](https://chromewebstore.google.com/detail/agentlimb/hldldfepjhljhbcneojddjkkodkjglof)** · **[Official Website](https://agentlimb.com/)** · **[Tedcub Desktop (Built-in)](https://github.com/hooosberg/tedcub)** · [Offline Releases](https://github.com/hooosberg/AgentLimb/releases/latest) · [Guide & Examples](https://hooosberg.com/en/apps/agentlimb/?utm_source=agentlimb&utm_medium=readme) · [Video Courses](https://hooosberg.com/en/courses/?utm_source=agentlimb&utm_medium=readme)
 
-Current version: **v0.9.6 / l29** · **MIT Open Source (Free for personal & commercial use)** (see [CHANGELOG.md](./CHANGELOG.md)).
+Current version: **v0.9.7 / l30** · **MIT Open Source (Free for personal & commercial use)** (see [CHANGELOG.md](./CHANGELOG.md)).
 
-> **What's new in v0.9.6 / l29**: Zero-side-effect post-action state delta (`AGENTLIMB_STATE_DIGEST`) with explicit `UNCHANGED_STATE` no-op click warnings on `computer` & `form_input`, 4-layer structured fault tags (`[agent_protocol]` / `[browser_permission]` / `[bridge_runtime]` / `[target_page]`) with actionable hints across MCP & HTTP `/api/tool`, and 4-repo Tedcub open-source ecosystem cross-links (131/131 tests passing).
+> **What's new in v0.9.7 / l30**: Long-chain complex SPA fast-path pipeline (up to **86.5% faster** end-to-end, **23 → 3** turns) — single-digest `browser_batch` with semantic `text`+`role` targeting and trailing screenshots, zero-turn `delta.dialogInteractive` modal ref hydration, `read_page` modal-first priority & `mode:"diff"` (`-96%` bytes), closed Shadow DOM piercing, Lexical/ProseMirror rich-text `form_input`, 1:1 CSS viewport Retina screenshots (`-70%` size), and native JS dialog handling (135/135 tests passing, still lean 17 tools).
 
 **AgentLimb is a cross-platform, MIT open-source Chrome extension + 100% local MCP bridge (`127.0.0.1`) that lets any MCP-capable AI agent control your real Chrome browser.** Built into **[Tedcub](https://github.com/hooosberg/tedcub)** (zero-config desktop multi-agent OS for macOS & Windows), and works out of the box with **Claude Code, OpenAI Codex, Cursor, Antigravity, Windsurf, Trae, Tencent WorkBuddy, Doubao MCP, Cline, Roo Code**, and any standard MCP client across **Windows, macOS, and Linux** (Chrome / Edge / Brave / Arc).
 
@@ -26,7 +26,7 @@ Current version: **v0.9.6 / l29** · **MIT Open Source (Free for personal & comm
 
 ### Comparison with Other Browser MCP Tools
 
-| Feature | **AgentLimb (v0.9.6)** | Playwright / Puppeteer MCP | Typical Single-Tab Extension MCP |
+| Feature | **AgentLimb (v0.9.7)** | Playwright / Puppeteer MCP | Typical Single-Tab Extension MCP |
 |---|---|---|---|
 | **License** | **MIT (Free & Commercial OK)** | Apache-2.0 / MIT | Varies |
 | **Chrome Web Store** | **Yes (5.0★ · 560+ users)** | No (CLI / Headless) | Often unpacked only |

@@ -3,7 +3,7 @@
  *   - the extension service worker (executor)
  *   - host/mcp-server.mjs (tools/list advertisement to the AI agent)
  *
- * Keep this list LEAN. Every tool costs context tokens on every agent turn.
+ * Keep this list LEAN (17 tools). Every tool costs context tokens on every agent turn.
  */
 
 export const HOST_TOOLS = [
@@ -63,12 +63,14 @@ export const HOST_TOOLS = [
   {
     name: 'read_page',
     description:
-      'Get the page accessibility tree with element refs (use refs with computer/form_input/upload_file). filter "interactive" (default) returns only clickable/typeable elements; "all" returns the full tree. Refs stay valid until the next navigation.',
+      'Get the page accessibility tree with element refs (pierces open & closed Shadow DOM; active modal dialogs are prioritized first). Pass mode:"diff" for fast incremental changes since last read, or scope:"dialog"/selector to read only a subtree.',
     inputSchema: {
       type: 'object',
       properties: {
         tabId: { type: 'number', description: 'Target tab. Defaults to the active tab.' },
         filter: { type: 'string', enum: ['interactive', 'all'], description: 'Default: interactive.' },
+        mode: { type: 'string', enum: ['full', 'diff'], description: 'Use "diff" after initial read to get only added/changed refs. Default: full.' },
+        scope: { type: 'string', description: 'Optional subtree scope: "dialog", CSS selector, or ref.' },
         depth: { type: 'number', description: 'Max tree depth. Default: 15.' },
         limit: { type: 'number', description: 'Max elements returned. Default: 100.' },
         browser: { type: 'string', description: 'Optional exact browser profile id or label from tabs_context/ping. Omit on first call — never guess.' },
@@ -79,13 +81,15 @@ export const HOST_TOOLS = [
   {
     name: 'find',
     description:
-      'Find elements by visible text or CSS selector and return their refs — much cheaper than read_page when you know what you are looking for.',
+      'Find elements by visible text, role, or CSS selector (pierces open & closed Shadow DOM) and return their refs — much cheaper than read_page.',
     inputSchema: {
       type: 'object',
       properties: {
         tabId: { type: 'number', description: 'Target tab.' },
-        query: { type: 'string', description: 'Visible text to match (case-insensitive substring).' },
+        query: { type: 'string', description: 'Visible text to match (case-insensitive).' },
+        role: { type: 'string', description: 'Optional ARIA role filter, e.g. "button", "option", "textbox".' },
         selector: { type: 'string', description: 'CSS selector (alternative to query).' },
+        scope: { type: 'string', description: 'Optional container scope ("dialog", selector, or ref).' },
         limit: { type: 'number', description: 'Max matches. Default: 20.' },
         browser: { type: 'string', description: 'Optional exact browser profile id or label from tabs_context/ping. Omit on first call — never guess.' },
       },
@@ -95,7 +99,7 @@ export const HOST_TOOLS = [
   {
     name: 'computer',
     description:
-      'Mouse/keyboard/screenshot actions via CDP. Target elements by ref (from read_page/find) or by viewport coordinates. Actions: click, double_click, right_click, hover, type, scroll, key, drag, screenshot, wait.',
+      'Mouse/keyboard/screenshot/dialog actions via CDP. Target elements by ref, CSS selector, visible text (+ optional role), or 1:1 CSS viewport coordinates. Actions: click, double_click, right_click, hover, type, scroll, key, drag, screenshot, dialog.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -112,22 +116,31 @@ export const HOST_TOOLS = [
             'key',
             'drag',
             'screenshot',
+            'dialog',
           ],
         },
         tabId: { type: 'number', description: 'Target tab.' },
-        ref: { type: 'number', description: 'Element ref from read_page/find.' },
-        selector: { type: 'string', description: 'CSS selector fallback when no ref.' },
-        x: { type: 'number', description: 'Viewport x (CSS px).' },
-        y: { type: 'number', description: 'Viewport y (CSS px).' },
-        text: { type: 'string', description: 'Text for "type" action.' },
+        ref: { type: 'number', description: 'Element ref from read_page/find or delta.dialogInteractive.' },
+        selector: { type: 'string', description: 'CSS selector target (also targets inner scroll containers on scroll).' },
+        text: { type: 'string', description: 'Text for "type" action, OR visible label/text to target dynamically on click/hover/scroll/drag (ideal inside browser_batch).' },
+        value: { type: 'string', description: 'Optional text payload for "type" when using text/role to locate the field.' },
+        role: { type: 'string', description: 'Optional role filter when targeting by text, e.g. "button", "option".' },
+        scope: { type: 'string', description: 'Optional container scope ("dialog", selector, or ref).' },
+        x: { type: 'number', description: 'Viewport x (1:1 CSS px, matching default screenshot).' },
+        y: { type: 'number', description: 'Viewport y (1:1 CSS px, matching default screenshot).' },
         key: { type: 'string', description: 'Key for "key" action, e.g. "Enter", "Tab", "a".' },
         modifiers: { type: 'string', description: 'e.g. "ctrl", "shift", "ctrl+shift", "meta".' },
         deltaY: { type: 'number', description: 'Scroll delta in CSS px (negative = up).' },
         x2: { type: 'number', description: 'Drag target x.' },
         y2: { type: 'number', description: 'Drag target y.' },
         ref2: { type: 'number', description: 'Drag target element ref.' },
+        selector2: { type: 'string', description: 'Drag target CSS selector.' },
+        text2: { type: 'string', description: 'Drag target visible text.' },
+        role2: { type: 'string', description: 'Drag target role.' },
+        accept: { type: 'boolean', description: 'For "dialog" action: accept (default true) or dismiss (false) active JS alert/confirm/prompt.' },
+        promptText: { type: 'string', description: 'Optional text for JS prompt() dialog.' },
         format: { type: 'string', enum: ['jpeg', 'png'], description: 'Screenshot format. Default: jpeg.' },
-        fullPage: { type: 'boolean', description: 'Screenshot beyond viewport. Default: false.' },
+        fullPage: { type: 'boolean', description: 'Screenshot beyond viewport. Default: false (1:1 CSS viewport).' },
         browser: { type: 'string', description: 'Optional exact browser profile id or label from tabs_context/ping. Omit on first call — never guess.' },
       },
       required: ['action'],
@@ -137,14 +150,17 @@ export const HOST_TOOLS = [
   {
     name: 'form_input',
     description:
-      'Set a form value directly (text inputs, textarea, select, checkbox, radio, contenteditable). More reliable than click+type. Use ref or selector.',
+      'Set a form value directly (text inputs, textarea, select, checkbox, radio, and modern ProseMirror/Lexical/Slate contenteditable editors). Target by ref, selector, or label text.',
     inputSchema: {
       type: 'object',
       properties: {
         tabId: { type: 'number', description: 'Target tab.' },
         ref: { type: 'number', description: 'Element ref.' },
         selector: { type: 'string', description: 'CSS selector fallback.' },
-        value: { description: 'String for text/select, boolean for checkbox/radio.' },
+        text: { type: 'string', description: 'Visible label/placeholder text fallback (ideal inside browser_batch).' },
+        role: { type: 'string', description: 'Optional role filter, e.g. "textbox", "checkbox", "combobox".' },
+        scope: { type: 'string', description: 'Optional container scope ("dialog", selector, or ref).' },
+        value: { description: 'String for text/select/contenteditable, boolean for checkbox/radio.' },
         browser: { type: 'string', description: 'Optional exact browser profile id or label from tabs_context/ping. Omit on first call — never guess.' },
       },
       required: ['value'],
@@ -244,13 +260,14 @@ export const HOST_TOOLS = [
   },
   {
     name: 'read_network_requests',
-    description: 'Read recent network requests captured from the target tab.',
+    description: 'Read recent network requests captured from the target tab, or pass requestId to inspect a specific response body.',
     inputSchema: {
       type: 'object',
       properties: {
         tabId: { type: 'number', description: 'Target tab.' },
         limit: { type: 'number', description: 'Max requests. Default: 50.' },
         urlFilter: { type: 'string', description: 'Substring filter on request URL.' },
+        requestId: { type: 'string', description: 'Optional requestId from a prior call to read its response body.' },
         browser: { type: 'string', description: 'Optional exact browser profile id or label from tabs_context/ping. Omit on first call — never guess.' },
       },
       additionalProperties: false,
@@ -259,7 +276,7 @@ export const HOST_TOOLS = [
   {
     name: 'browser_batch',
     description:
-      'Execute several browser actions in ONE round trip (max 20). Use for predictable sequences to cut latency.',
+      'Execute up to 20 browser actions in ONE fast pipeline (zero intermediate settle waits; supports dynamic text/role targeting across modals, wait assertions, and trailing screenshot). Prefer this over multi-turn single calls.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -270,7 +287,7 @@ export const HOST_TOOLS = [
           items: {
             type: 'object',
             properties: {
-              tool: { type: 'string', description: 'Tool name, e.g. "computer", "navigate", "wait".' },
+              tool: { type: 'string', description: 'Tool name, e.g. "computer", "form_input", "navigate", "wait", "upload_file".' },
               args: { type: 'object', description: 'Tool arguments.' },
             },
             required: ['tool'],

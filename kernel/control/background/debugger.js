@@ -1,17 +1,12 @@
 /**
  * AgentLimb debugger manager
  *
- * Key difference vs. a naive implementation (and the main efficiency win):
- * the CDP debugger is attached ONCE per tab and REUSED across tool calls,
- * with in-flight de-duplication. Attach/detach per action costs ~10-50ms each
- * and races with DevTools; the reference design keeps a persistent session and
- * re-attaches only when Chrome tears it down.
- *
- * Also provides:
- *   - Emulation.setFocusEmulationEnabled so the agent can drive a BACKGROUND
- *     tab (user watches a video in another tab) without stealing focus
- *   - console + network capture (Runtime.enable / Network.enable once)
- *   - adaptive-quality screenshots that fit a base64 budget
+ * Persistent per-tab CDP session with:
+ *   - in-flight attach de-duplication & cached focus-emulation state (0 redundant CDP calls)
+ *   - background-tab control (Emulation.setFocusEmulationEnabled + auto-mute)
+ *   - native JS dialog trap (auto-unblocks beforeunload; captures alert/confirm/prompt)
+ *   - 1:1 CSS viewport scale fast screenshots (eliminates 4x Retina pixel bloat & 2x coordinate skew)
+ *   - console + network capture with on-demand response body lookup
  */
 
 const PROTOCOL_VERSION = '1.3';
@@ -20,7 +15,7 @@ const MAX_BUFFER = 200;
 const MAX_BASE64_CHARS = 1_200_000; // ~900KB binary
 
 export function createDebuggerManager() {
-  /** @type {Map<number, {attached: boolean, attaching: Promise<void>|null, enabled: Set<string>, muted: boolean|null}>} */
+  /** @type {Map<number, {attached: boolean, attaching: Promise<void>|null, enabled: Set<string>, muted: boolean|null, focusEmulated: boolean, openDialog: object|null}>} */
   const tabs = new Map();
   const consoleBuffers = new Map(); // tabId -> ring array
   const networkBuffers = new Map(); // tabId -> ring array
@@ -28,7 +23,15 @@ export function createDebuggerManager() {
   function entry(tabId) {
     let e = tabs.get(tabId);
     if (!e) {
-      e = { attached: false, attaching: null, enabled: new Set(), muted: null };
+      e = {
+        attached: false,
+        attaching: null,
+        enabled: new Set(),
+        muted: null,
+        focusEmulated: false,
+        openDialog: null,
+        dpr: null,
+      };
       tabs.set(tabId, e);
     }
     return e;
@@ -47,7 +50,7 @@ export function createDebuggerManager() {
   // ── attach lifecycle ───────────────────────────────────────────────────────
   async function rawAttach(tabId) {
     await new Promise((resolve, reject) => {
-      let timer = setTimeout(() => reject(new Error(`debugger attach timed out on tab ${tabId} (DevTools open?)`)), 8000);
+      const timer = setTimeout(() => reject(new Error(`debugger attach timed out on tab ${tabId} (DevTools open?)`)), 8000);
       try {
         chrome.debugger.attach({ tabId }, PROTOCOL_VERSION, () => {
           clearTimeout(timer);
@@ -77,9 +80,8 @@ export function createDebuggerManager() {
     const promise = (async () => {
       await rawAttach(tabId);
       e.attached = true;
+      e.focusEmulated = false;
       registerEventsOnce();
-      // Enable domains once per attach in parallel with bounded timeouts so a slow
-      // tab doesn't stack 3x10s sequential stalls before the first action runs.
       await Promise.all([
         send(tabId, 'Page.enable', {}, 5000).catch(() => {}),
         send(tabId, 'Runtime.enable', {}, 5000).catch(() => {}),
@@ -101,6 +103,8 @@ export function createDebuggerManager() {
     const e = tabs.get(tabId);
     if (!e?.attached) return Promise.resolve();
     e.attached = false;
+    e.focusEmulated = false;
+    e.openDialog = null;
     restoreMute(tabId);
     return new Promise((resolve) => {
       try {
@@ -111,21 +115,41 @@ export function createDebuggerManager() {
     });
   }
 
-  // Chrome may detach us (user opens DevTools, renderer crash). Mark stale.
   let eventsRegistered = false;
   function registerEventsOnce() {
     if (eventsRegistered) return;
     eventsRegistered = true;
-    chrome.debugger.onDetach.addListener((source, reason) => {
+    chrome.debugger.onDetach.addListener((source) => {
       const e = tabs.get(source.tabId);
       if (e) {
         e.attached = false;
+        e.focusEmulated = false;
+        e.openDialog = null;
         e.enabled.clear();
       }
     });
     chrome.debugger.onEvent.addListener((source, method, params) => {
       const tabId = source.tabId;
-      if (method === 'Runtime.consoleAPICalled') {
+      if (method === 'Page.javascriptDialogOpening') {
+        const dialog = {
+          type: params?.type || 'alert',
+          message: String(params?.message || '').slice(0, 500),
+          defaultPrompt: params?.defaultPrompt || '',
+          url: params?.url || '',
+          at: new Date().toISOString(),
+        };
+        const e = entry(tabId);
+        // Never allow `beforeunload` to freeze background navigation or tab_close for 65s.
+        if (dialog.type === 'beforeunload') {
+          e.openDialog = null;
+          rawSend(tabId, 'Page.handleJavaScriptDialog', { accept: true }, 2000).catch(() => {});
+        } else {
+          e.openDialog = dialog;
+        }
+      } else if (method === 'Page.javascriptDialogClosed') {
+        const e = tabs.get(tabId);
+        if (e) e.openDialog = null;
+      } else if (method === 'Runtime.consoleAPICalled') {
         const args = (params.args || []).map((a) =>
           a.value !== undefined ? String(a.value).slice(0, 500)
             : a.description !== undefined ? a.description
@@ -143,15 +167,16 @@ export function createDebuggerManager() {
           ts: new Date().toISOString(),
         });
       } else if (method === 'Network.requestWillBeSent') {
+        const postData = params.request?.postData;
         pushBuffer(networkBuffers, tabId, {
           requestId: params.requestId,
           url: (params.request && params.request.url) || '',
           method: (params.request && params.request.method) || 'GET',
           type: params.type || '',
+          ...(typeof postData === 'string' && postData.length ? { postData: postData.slice(0, 1024) } : {}),
           ts: new Date().toISOString(),
         });
       } else if (method === 'Network.responseReceived') {
-        // annotate the matching entry
         const buf = networkBuffers.get(tabId);
         if (buf) {
           for (let i = buf.length - 1; i >= 0; i--) {
@@ -223,6 +248,7 @@ export function createDebuggerManager() {
       if (/not attached|detached while handling|No target with given id/i.test(error?.message || '')) {
         const e = entry(tabId);
         e.attached = false;
+        e.focusEmulated = false;
         e.enabled.clear();
         await attach(tabId);
         return rawSend(tabId, method, params, timeoutMs);
@@ -231,12 +257,16 @@ export function createDebuggerManager() {
     }
   }
 
-  // ── focus emulation (background-tab control) ───────────────────────────────
+  // ── focus emulation (cached per tab to avoid redundant CDP round-trips) ────
   async function setFocusEmulation(tabId, on) {
-    await send(tabId, 'Emulation.setFocusEmulationEnabled', { enabled: on }).catch(() => {});
+    const target = Boolean(on);
+    const e = entry(tabId);
+    if (e.attached && e.focusEmulated === target) return;
+    await send(tabId, 'Emulation.setFocusEmulationEnabled', { enabled: target })
+      .then(() => { e.focusEmulated = target; })
+      .catch(() => {});
   }
 
-  /** Mute the controlled tab so the user's audio isn't hijacked. */
   async function muteForControl(tabId) {
     const e = entry(tabId);
     if (e.muted !== null) return;
@@ -257,29 +287,85 @@ export function createDebuggerManager() {
     if (e) e.muted = null;
   }
 
-  // ── screenshot with adaptive quality ───────────────────────────────────────
-  async function screenshot(tabId, { format = 'jpeg', fullPage = false, quality = 75, maxBase64 = MAX_BASE64_CHARS } = {}) {
-    await attach(tabId);
-    let q = quality;
-    let shot = await send(tabId, 'Page.captureScreenshot', {
-      format,
-      quality: format === 'jpeg' ? q : undefined,
-      captureBeyondViewport: fullPage === true,
-    });
+  // ── native JS dialog inspection & handling ─────────────────────────────────
+  function getOpenDialog(tabId) {
+    return tabs.get(tabId)?.openDialog || null;
+  }
 
-    // Shrink until the payload fits the budget (JPEG only).
-    if (format === 'jpeg') {
-      let guard = 0;
-      while (shot.data && shot.data.length > maxBase64 && q > 10 && guard++ < 12) {
-        q = Math.max(10, q - 15);
-        shot = await send(tabId, 'Page.captureScreenshot', {
-          format,
-          quality: q,
-          captureBeyondViewport: fullPage === true,
-        });
+  async function handleDialog(tabId, { accept = true, promptText } = {}) {
+    const e = entry(tabId);
+    const current = e.openDialog;
+    const params = { accept: accept !== false };
+    if (typeof promptText === 'string') params.promptText = promptText;
+    await send(tabId, 'Page.handleJavaScriptDialog', params, 4000);
+    e.openDialog = null;
+    return { ok: true, handled: current || { type: 'dialog' }, accepted: params.accept };
+  }
+
+  // ── 1:1 CSS viewport fast screenshot with adaptive quality ─────────────────
+  async function getDevicePixelRatio(tabId) {
+    const e = entry(tabId);
+    if (typeof e.dpr === 'number' && e.dpr > 0) return e.dpr;
+    const res = await send(tabId, 'Runtime.evaluate', {
+      expression: 'Number(window.devicePixelRatio) || 1',
+      returnByValue: true,
+    }, 2000).catch(() => null);
+    const val = Number(res?.result?.value);
+    if (Number.isFinite(val) && val > 0) {
+      e.dpr = val;
+      return val;
+    }
+    return 1;
+  }
+
+  async function screenshot(tabId, { format = 'jpeg', fullPage = false, quality = 65, maxBase64 = MAX_BASE64_CHARS } = {}) {
+    await attach(tabId);
+    let viewport = null;
+    let clip;
+    if (!fullPage) {
+      const [metrics, dpr] = await Promise.all([
+        send(tabId, 'Page.getLayoutMetrics', {}, 3000).catch(() => null),
+        getDevicePixelRatio(tabId),
+      ]);
+      const vp = metrics?.cssVisualViewport || metrics?.cssLayoutViewport;
+      const w = Math.round(Number(vp?.clientWidth || 0));
+      const h = Math.round(Number(vp?.clientHeight || 0));
+      if (w > 0 && h > 0) {
+        const pageX = Number(vp?.pageX || 0);
+        const pageY = Number(vp?.pageY || 0);
+        // Chromium multiplies clip dimensions by (clip.scale * deviceScaleFactor).
+        // Passing scale = 1 / dpr outputs exact 1:1 CSS pixel dimensions (75% fewer
+        // pixels on 2x Retina, and 1 image pixel === 1 computer(x, y) CSS pixel).
+        const clipScale = dpr > 1 ? +(1 / dpr).toFixed(4) : 1;
+        clip = { x: pageX, y: pageY, width: w, height: h, scale: clipScale };
+        viewport = {
+          width: w,
+          height: h,
+          scrollX: Math.round(pageX),
+          scrollY: Math.round(pageY),
+          scale: 1,
+          devicePixelRatio: dpr,
+        };
       }
     }
-    return { data: shot.data, format, quality: q };
+
+    let q = quality;
+    const captureOnce = (qual) => send(tabId, 'Page.captureScreenshot', {
+      format,
+      quality: format === 'jpeg' ? qual : undefined,
+      captureBeyondViewport: fullPage === true,
+      ...(clip ? { clip } : {}),
+    });
+
+    let shot = await captureOnce(q);
+    if (format === 'jpeg') {
+      let guard = 0;
+      while (shot?.data && shot.data.length > maxBase64 && q > 10 && guard++ < 8) {
+        q = Math.max(10, q - 18);
+        shot = await captureOnce(q);
+      }
+    }
+    return { data: shot?.data, format, quality: q, ...(viewport ? { viewport } : {}) };
   }
 
   // ── buffers ────────────────────────────────────────────────────────────────
@@ -293,6 +379,20 @@ export function createDebuggerManager() {
     let items = networkBuffers.get(tabId) || [];
     if (urlFilter) items = items.filter((i) => i.url.includes(urlFilter));
     return items.slice(-limit);
+  }
+
+  async function readNetworkBody(tabId, requestId, maxChars = 8192) {
+    const items = networkBuffers.get(tabId) || [];
+    const entryMeta = items.find((i) => i.requestId === requestId) || { requestId };
+    const res = await send(tabId, 'Network.getResponseBody', { requestId }, 5000);
+    const rawBody = String(res?.body || '');
+    const truncated = rawBody.length > maxChars;
+    return {
+      ...entryMeta,
+      base64Encoded: Boolean(res?.base64Encoded),
+      body: truncated ? `${rawBody.slice(0, maxChars)}...(truncated)` : rawBody,
+      truncated,
+    };
   }
 
   function status() {
@@ -309,9 +409,12 @@ export function createDebuggerManager() {
     setFocusEmulation,
     muteForControl,
     restoreMute,
+    getOpenDialog,
+    handleDialog,
     screenshot,
     readConsole,
     readNetwork,
+    readNetworkBody,
     status,
   };
 }

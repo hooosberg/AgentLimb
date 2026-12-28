@@ -2,9 +2,10 @@
  * Lightweight post-action page state delta comparator (Sensory Membrane Delta).
  *
  * Compares compact before/after page digests captured around mutating browser
- * actions (`computer`, `form_input`) so agents immediately know what changed —
- * or receive an explicit `UNCHANGED_STATE` warning when a click/type had zero
- * observable effect — without requiring an extra `read_page` or screenshot turn.
+ * actions (`computer`, `form_input`, `browser_batch`) so agents immediately
+ * know what changed — receive zero-turn interactive refs (`dialogInteractive`)
+ * when a modal/popover opens — or receive an explicit `UNCHANGED_STATE` warning
+ * when a click/type had zero observable effect.
  */
 
 function compactUrl(url) {
@@ -39,7 +40,7 @@ function sameList(a = [], b = []) {
  * @param {object|null} after  - Digest after action (may be null if action triggered navigation)
  * @param {object} [beforeTab] - chrome.tabs.Tab snapshot before action
  * @param {object} [afterTab]  - chrome.tabs.Tab snapshot after action
- * @returns {{ changed: boolean, unchanged?: boolean, warning?: string, summary: string } | null}
+ * @returns {{ changed: boolean, unchanged?: boolean, warning?: string, summary: string, dialogInteractive?: Array } | null}
  */
 export function computeStateDelta(before, after, beforeTab = null, afterTab = null) {
   if (!before && !after) return null;
@@ -50,9 +51,16 @@ export function computeStateDelta(before, after, beforeTab = null, afterTab = nu
   const afterTitle = after?.title || afterTab?.title || beforeTitle;
   const tabLoadingNow = !!(afterTab && afterTab.status === 'loading' && beforeTab?.status !== 'loading');
 
-  // If the action destroyed the content script context (e.g. triggered navigation),
-  // report navigation/reload rather than a false UNCHANGED_STATE.
+  // If the action destroyed the content script context (e.g. triggered navigation)
+  // or triggered a blocking native JS dialog, report that rather than UNCHANGED_STATE.
   if (before && !after) {
+    if (afterTab?.jsDialog) {
+      return {
+        changed: true,
+        summary: `js_dialog(${afterTab.jsDialog.type}):"${truncate(afterTab.jsDialog.message, 48)}"`,
+        jsDialog: afterTab.jsDialog,
+      };
+    }
     if (afterUrl && afterUrl !== beforeUrl) {
       return {
         changed: true,
@@ -72,6 +80,10 @@ export function computeStateDelta(before, after, beforeTab = null, afterTab = nu
 
   const parts = [];
 
+  if (afterTab?.jsDialog) {
+    parts.push(`js_dialog(${afterTab.jsDialog.type}):"${truncate(afterTab.jsDialog.message, 48)}"`);
+  }
+
   if (afterUrl && beforeUrl && afterUrl !== beforeUrl) {
     parts.push(`url->${compactUrl(afterUrl)}`);
   } else if (tabLoadingNow) {
@@ -89,6 +101,8 @@ export function computeStateDelta(before, after, beforeTab = null, afterTab = nu
     if (Math.abs(dx) >= 4) bits.push(`x${dx > 0 ? '+' : ''}${dx}`);
     if (Math.abs(dy) >= 4) bits.push(`y${dy > 0 ? '+' : ''}${dy}`);
     parts.push(`scroll(${bits.join(',')})`);
+  } else if ((after.innerScroll || '') !== (before.innerScroll || '')) {
+    parts.push(`inner_scroll(${truncate(after.innerScroll || 'moved', 32)})`);
   }
 
   const beforeFocus = before.active || '';
@@ -110,12 +124,12 @@ export function computeStateDelta(before, after, beforeTab = null, afterTab = nu
 
   const beforeDialogs = Array.isArray(before.dialogs) ? before.dialogs : [];
   const afterDialogs = Array.isArray(after.dialogs) ? after.dialogs : [];
+  const openedDialogs = afterDialogs.filter((d) => !beforeDialogs.includes(d));
+  const closedDialogs = beforeDialogs.filter((d) => !afterDialogs.includes(d));
   if (!sameList(beforeDialogs, afterDialogs)) {
-    const opened = afterDialogs.filter((d) => !beforeDialogs.includes(d));
-    const closed = beforeDialogs.filter((d) => !afterDialogs.includes(d));
-    if (opened.length) parts.push(`dialog+:"${truncate(opened[0], 40)}"`);
-    if (closed.length) parts.push(`dialog-:"${truncate(closed[0], 40)}"`);
-    if (!opened.length && !closed.length) parts.push(`dialogs:${beforeDialogs.length}->${afterDialogs.length}`);
+    if (openedDialogs.length) parts.push(`dialog+:"${truncate(openedDialogs[0], 40)}"`);
+    if (closedDialogs.length) parts.push(`dialog-:"${truncate(closedDialogs[0], 40)}"`);
+    if (!openedDialogs.length && !closedDialogs.length) parts.push(`dialogs:${beforeDialogs.length}->${afterDialogs.length}`);
   }
 
   const beforeAlerts = Array.isArray(before.alerts) ? before.alerts : [];
@@ -148,7 +162,18 @@ export function computeStateDelta(before, after, beforeTab = null, afterTab = nu
     }
   }
 
-  if (parts.length === 0) {
+  // Zero-turn modal/popover ref hydration: surface newly revealed overlay controls
+  // immediately so the agent can act on the next turn without calling read_page.
+  let dialogInteractive;
+  if (Array.isArray(after.dialogInteractive) && after.dialogInteractive.length > 0) {
+    const prevRefs = new Set((before.dialogInteractive || []).map((item) => item.ref));
+    const hasNewOverlay = openedDialogs.length > 0 || after.dialogInteractive.some((item) => !prevRefs.has(item.ref));
+    if (hasNewOverlay) {
+      dialogInteractive = after.dialogInteractive;
+    }
+  }
+
+  if (parts.length === 0 && !dialogInteractive) {
     return {
       changed: false,
       unchanged: true,
@@ -159,6 +184,8 @@ export function computeStateDelta(before, after, beforeTab = null, afterTab = nu
 
   return {
     changed: true,
-    summary: parts.slice(0, 6).join('; '),
+    summary: parts.length ? parts.slice(0, 6).join('; ') : 'overlay_controls_revealed',
+    ...(dialogInteractive ? { dialogInteractive } : {}),
+    ...(afterTab?.jsDialog ? { jsDialog: afterTab.jsDialog } : {}),
   };
 }

@@ -135,6 +135,7 @@ function buildInstructions() {
     '',
     'Using the tools:',
     '- On your first browser task in a session, call `ping` then `tabs_context` once to confirm the link, then get to work.',
+    '- Using `browser_batch` for speed: combine multi-step sequences (fill fields, click buttons/modals by `text`+`role`, scroll inner lists, `wait`, and trailing `screenshot`) into ONE `browser_batch` call to save round trips; when a click opens a modal, `delta.dialogInteractive` already includes the new refs.',
     '- To upload local files, call `upload_file` with local file paths (supports absolute paths, `~`, `%USERPROFILE%`, and `file://` URLs) instead of clicking `<input type="file">` with `computer` — this runs silently in background tabs without triggering an OS file dialog.',
     '- Keep `javascript_eval` scripts short and non-blocking; never put long polling or sleep loops inside `javascript_eval` (use `wait` instead).',
     '- Reply to side-panel messages with `say`; finish every browser task with `say` so the panel shows your answer.',
@@ -238,8 +239,13 @@ async function handleToolCall(request) {
     const content = [];
     if (result && result.image && result.image.data) {
       content.push({ type: 'image', data: result.image.data, mimeType: result.image.mimeType });
-      // Screenshots also get a tiny text anchor so the agent can label them.
-      content.push({ type: 'text', text: `screenshot captured (${result.image.mimeType}, q=${result.image.quality ?? 'n/a'})` });
+      const vp = result.image.viewport;
+      const vpNote = vp ? `, viewport=${vp.width}x${vp.height} css_px @ scroll=${vp.scrollX},${vp.scrollY}` : '';
+      content.push({ type: 'text', text: `screenshot captured (${result.image.mimeType}, q=${result.image.quality ?? 'n/a'}${vpNote})` });
+    } else if (result && result.batchImage && result.batchImage.data) {
+      const { batchImage, ...cleanBatch } = result;
+      content.push({ type: 'text', text: JSON.stringify(cleanBatch) });
+      content.push({ type: 'image', data: batchImage.data, mimeType: batchImage.mimeType });
     } else {
       content.push({ type: 'text', text: JSON.stringify(result) });
     }
