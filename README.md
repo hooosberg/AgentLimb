@@ -8,13 +8,13 @@
 
 **English** · [简体中文](./README.zh-CN.md)
 
-**[Install on Chrome Web Store (5.0★)](https://chromewebstore.google.com/detail/agentlimb/hldldfepjhljhbcneojddjkkodkjglof)** · **[Official Website](https://agentlimb.com/)** · [Offline Releases](https://github.com/hooosberg/AgentLimb/releases/latest) · [Guide & Examples](https://hooosberg.com/en/apps/agentlimb/?utm_source=agentlimb&utm_medium=readme) · [Video Courses](https://hooosberg.com/en/courses/?utm_source=agentlimb&utm_medium=readme)
+**[Install on Chrome Web Store (5.0★)](https://chromewebstore.google.com/detail/agentlimb/hldldfepjhljhbcneojddjkkodkjglof)** · **[Official Website](https://agentlimb.com/)** · **[Tedcub Desktop (Built-in)](https://github.com/hooosberg/tedcub)** · [Offline Releases](https://github.com/hooosberg/AgentLimb/releases/latest) · [Guide & Examples](https://hooosberg.com/en/apps/agentlimb/?utm_source=agentlimb&utm_medium=readme) · [Video Courses](https://hooosberg.com/en/courses/?utm_source=agentlimb&utm_medium=readme)
 
 Current version: **v0.9.6 / l29** · **MIT Open Source (Free for personal & commercial use)** (see [CHANGELOG.md](./CHANGELOG.md)).
 
 > **What's new in v0.9.6 / l29**: Zero-side-effect post-action state delta (`AGENTLIMB_STATE_DIGEST`) with explicit `UNCHANGED_STATE` no-op click warnings on `computer` & `form_input`, 4-layer structured fault tags (`[agent_protocol]` / `[browser_permission]` / `[bridge_runtime]` / `[target_page]`) with actionable hints across MCP & HTTP `/api/tool`, and 4-repo Tedcub open-source ecosystem cross-links (131/131 tests passing).
 
-**AgentLimb is a cross-platform, MIT open-source Chrome extension + 100% local MCP bridge (`127.0.0.1`) that lets any MCP-capable AI agent control your real Chrome browser.** Works out of the box with **Claude Code, OpenAI Codex, Cursor, Antigravity, Windsurf, Trae, Tencent WorkBuddy, Doubao MCP, Cline, Roo Code**, and any standard MCP client across **Windows, macOS, and Linux** (Chrome / Edge / Brave / Arc).
+**AgentLimb is a cross-platform, MIT open-source Chrome extension + 100% local MCP bridge (`127.0.0.1`) that lets any MCP-capable AI agent control your real Chrome browser.** Built into **[Tedcub](https://github.com/hooosberg/tedcub)** (zero-config desktop multi-agent OS for macOS & Windows), and works out of the box with **Claude Code, OpenAI Codex, Cursor, Antigravity, Windsurf, Trae, Tencent WorkBuddy, Doubao MCP, Cline, Roo Code**, and any standard MCP client across **Windows, macOS, and Linux** (Chrome / Edge / Brave / Arc).
 
 ### Why AgentLimb?
 

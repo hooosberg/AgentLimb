@@ -7,14 +7,14 @@
 
 [English](./README.md) · **简体中文**
 
-**[Chrome 应用商店一键安装 (5.0★)](https://chromewebstore.google.com/detail/agentlimb/hldldfepjhljhbcneojddjkkodkjglof)** · **[独立官网](https://agentlimb.com/)** · [离线压缩包](https://github.com/hooosberg/AgentLimb/releases/latest) · [中文教程与配置文档](https://hooosberg.com/apps/agentlimb/?utm_source=agentlimb&utm_medium=readme) · [B 站实战课（¥549 三课合集）](https://hooosberg.com/courses/?utm_source=agentlimb&utm_medium=readme)
+**[Chrome 应用商店一键安装 (5.0★)](https://chromewebstore.google.com/detail/agentlimb/hldldfepjhljhbcneojddjkkodkjglof)** · **[独立官网](https://agentlimb.com/)** · **[Tedcub 桌面端（原生内置）](https://github.com/hooosberg/tedcub)** · [离线压缩包](https://github.com/hooosberg/AgentLimb/releases/latest) · [中文教程与配置文档](https://hooosberg.com/apps/agentlimb/?utm_source=agentlimb&utm_medium=readme) · [B 站实战课（¥549 三课合集）](https://hooosberg.com/courses/?utm_source=agentlimb&utm_medium=readme)
 
 当前版本：**v0.9.6 / l29** · **标准 MIT 开源协议（个人与商业均可免费使用）**（变更记录见 [CHANGELOG.md](./CHANGELOG.md)）。
 
 > **v0.9.6 / l29 更新亮点**：新增零副作用动作后轻量页面增量回执（`AGENTLIMB_STATE_DIGEST` + `UNCHANGED_STATE` 防无效点击告警，大幅减少确认性 `read_page`/截图）、4 层结构化报错定责标签（`[agent_protocol]` / `[browser_permission]` / `[bridge_runtime]` / `[target_page]` 贯穿 MCP 与 HTTP `/api/tool`），并补齐 Tedcub 开源家族 4 仓互链（131/131 全绿）。
 
 **AgentLimb 是一款跨平台、MIT 开源的 Chrome 浏览器控制扩展 + 纯本地 MCP 宿主（`127.0.0.1`），让任意支持 MCP 的 AI 智能体都能直接操控你正在使用的真实浏览器。**  
-无差别通用适配 **腾讯 WorkBuddy、豆包 MCP、Claude Code、OpenAI Codex、Cursor、Antigravity、Windsurf、Trae、Cline、Roo Code** 等全部标准 MCP 客户端，支持 **Windows / macOS / Linux**（Chrome / Edge / Brave / Arc）。
+开箱原生内置于 **[Tedcub](https://github.com/hooosberg/tedcub)（免配置 macOS / Windows 开源多智能体桌面工作台）**，并无差别通用适配 **腾讯 WorkBuddy、豆包 MCP、Claude Code、OpenAI Codex、Cursor、Antigravity、Windsurf、Trae、Cline、Roo Code** 等全部标准 MCP 客户端，支持 **Windows / macOS / Linux**（Chrome / Edge / Brave / Arc）。
 
 ### 核心优势
 
