@@ -12,13 +12,14 @@
 
 Current version: **v0.9.7 / l30** · **MIT Open Source (Free for personal & commercial use)** (see [CHANGELOG.md](./CHANGELOG.md)).
 
-> **What's new in v0.9.7 / l30**: Long-chain complex SPA fast-path pipeline (up to **86.5% faster** end-to-end, **23 → 3** turns) — single-digest `browser_batch` with semantic `text`+`role` targeting and trailing screenshots, zero-turn `delta.dialogInteractive` modal ref hydration, `read_page` modal-first priority & `mode:"diff"` (`-96%` bytes), closed Shadow DOM piercing, Lexical/ProseMirror rich-text `form_input`, 1:1 CSS viewport Retina screenshots (`-70%` size), and native JS dialog handling (135/135 tests passing, still lean 17 tools).
+> **What's new in v0.9.7 / l30**: Long-chain complex SPA fast-path pipeline (up to **86.5% faster** end-to-end, **23 → 3** turns) — single-digest `browser_batch` with semantic `text`+`role` targeting and trailing screenshots, zero-turn `delta.dialogInteractive` modal ref hydration, early main-frame DOM release when slow 3rd-party iframes stall `loading` (`16s → 1.8s` verified live), `read_page` modal-first priority & `mode:"diff"` (`-96%` bytes), closed Shadow DOM piercing, Lexical/ProseMirror rich-text `form_input`, 1:1 CSS viewport Retina screenshots (`-70%` size), and native JS dialog handling (136/136 tests passing, still lean 17 tools).
 
 **AgentLimb is a cross-platform, MIT open-source Chrome extension + 100% local MCP bridge (`127.0.0.1`) that lets any MCP-capable AI agent control your real Chrome browser.** Built into **[Tedcub](https://github.com/hooosberg/tedcub)** (zero-config desktop multi-agent OS for macOS & Windows), and works out of the box with **Claude Code, OpenAI Codex, Cursor, Antigravity, Windsurf, Trae, Tencent WorkBuddy, Doubao MCP, Cline, Roo Code**, and any standard MCP client across **Windows, macOS, and Linux** (Chrome / Edge / Brave / Arc).
 
 ### Why AgentLimb?
 
 - **MIT Open Source & 100% Local**: Standard OSI MIT license (safe for personal and commercial use), zero cloud relay, zero telemetry, zero npm runtime dependencies.
+- **Long-Chain Fast-Path & Complex SPA Engine (`v0.9.7`)**: Cuts multi-modal SPA round trips from **23 → 3 turns (~86.5% faster)** via single-digest `browser_batch` (cross-modal `text`+`role` targeting, trailing screenshots), zero-turn inline `delta.dialogInteractive` modal refs, early main-frame DOM release against slow 3rd-party iframes, `read_page(mode:"diff")` (`-96%` snapshot bytes), 1:1 CSS-pixel Retina screenshots (`-70%` payload), `closed` Shadow DOM piercing, and Lexical/ProseMirror rich-text `form_input`.
 - **Official Chrome Web Store Extension (5.0★ · 560+ users)**: One-click install from the Chrome Web Store, or load the offline zip in Developer Mode.
 - **Real Logged-In Browser & Background Multi-Tab Control**: Keeps all your cookies, sessions, and extensions intact. Operates multiple background tabs concurrently inside an orange `AgentLimb` tab group via focus emulation, and **never steals your foreground focus**.
 - **Native Background File Upload (`upload_file`)**: Upload videos, images, and multi-file batches directly into `<input type="file">` without popping up OS file dialogs, built for real-world content publishing, form filling, and batch workflows.
@@ -34,6 +35,8 @@ Current version: **v0.9.7 / l30** · **MIT Open Source (Free for personal & comm
 | **Multi-Tab Background Control** | **Yes (non-intrusive, no focus steal)** | Headless only | Usually foreground-bound |
 | **Multi-Chrome Profile Routing** | **Yes (native `browser` param)** | Manual launch args | Rarely supported |
 | **Silent Background File Upload** | **Yes (`upload_file`, no OS dialog)** | Yes (headless only) | Rarely supported |
+| **Long-Chain Batch & Token Diet** | **Single-digest `browser_batch` (`text`+`role`) + `mode:"diff"` (`-96%`) + 1:1 Retina (`-70%`)** | 1 tool call / step + full snapshot | 1 tool call / step |
+| **Closed Shadow DOM & Rich-Text Editors** | **Yes (`open`/`closed` Shadow DOM + Lexical/ProseMirror)** | Open Shadow / manual script | Partial |
 | **Network & Console Capture** | **Yes (200-entry ring buffer)** | Yes | Partial |
 | **Universal AI Compatibility** | **Any MCP client (IDE & Chat Agents)** | Any MCP client | Often tied to one IDE |
 
@@ -147,11 +150,14 @@ The archived 0.2 line used HTTP polling for its control path, and every hop cost
 | 2 | `debugger.attach` + `detach` per action (10–50ms each, fighting DevTools for the lock) | **Persistent per-tab attach**, in-flight deduplication, reattach only when Chrome kicks it |
 | 3 | Content scripts injected on demand, re-asked on every snapshot | `document_start` all-frame resident a11y script; ref map cached in a WeakMap |
 | 4 | Only the foreground tab could be operated | `Emulation.setFocusEmulationEnabled` plus auto-mute, so **background tabs are operable** without stealing focus |
-| 5 | Fixed-quality PNG screenshots, frequently over the size limit | Adaptive JPEG quality (75→10), ~1.2MB base64 budget |
-| 6 | One tool call per step, RTT stacking up | `browser_batch` submits up to 20 actions in one call |
+| 5 | Fixed-quality PNG screenshots, frequently over the size limit | **1:1 CSS-pixel Retina scaling (`1/dpr`, `-70%` payload, 1:1 click coordinates)** + adaptive JPEG quality (75→10) |
+| 6 | One tool call per step, RTT and intermediate DOM sweeps stacking up | **Single-digest `browser_batch`** (up to 20 actions, cross-modal `text`+`role` targeting, cached CDP focus/group, native trailing screenshot) |
 | 7 | Four task tools (`task_plan` / `task_step_done` / `task_complete` / `task_fail`) plus side-panel progress rendering, all overhead | **Removed for minimal overhead** (15 lean browser tools, plus local `say` and `ping`) |
+| 8 | Slow 3rd-party ad/analytics iframes keep `tab.status="loading"` until 15s timeout | **Main-frame DOM settle probe** releases `navigate` as soon as primary `readyState` + node count stabilize (`16s → 1.8s` on slow-iframe pages) |
+| 9 | Opening a modal or re-checking a page dumps the entire full-page tree every turn | **Zero-turn inline `delta.dialogInteractive` modal refs**, active-modal-first `read_page`, and **`mode:"diff"` (`-96%` bytes)** |
+| 10 | Hidden background tabs throttled by `rAF`; `closed` Shadow DOM & rich-text frameworks drop synthetic value writes | Synchronous layout read on hidden tabs, `chrome.dom.openOrClosedShadowRoot` piercing, and cancelable `beforeinput` + macrotask flush for Lexical/ProseMirror |
 
-Other details: every CDP command has a timeout; console/network are captured continuously on the persistent session (200-entry ring buffer); password and sensitive fields are redacted inside the a11y tree; same-origin iframes and shadow DOM are walked into the tree with coordinate offsets.
+Other details: every CDP command has a timeout; console/network are captured continuously on the persistent session (200-entry ring buffer, with `requestId` body inspection); password and sensitive fields are redacted inside the a11y tree; same-origin iframes and open/closed shadow DOM are walked into the tree with coordinate offsets; blocking JS `alert`/`confirm`/`prompt` dialogs are surfaced cleanly via `computer({ action: "dialog" })`.
 
 ## Tool catalog (17, including local `say` and `ping`)
 

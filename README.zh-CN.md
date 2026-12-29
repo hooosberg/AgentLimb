@@ -11,7 +11,7 @@
 
 当前版本：**v0.9.7 / l30** · **标准 MIT 开源协议（个人与商业均可免费使用）**（变更记录见 [CHANGELOG.md](./CHANGELOG.md)）。
 
-> **v0.9.7 / l30 更新亮点**：长链条复杂网页极速流水线架构升级（复杂多弹窗 SPA 端到端耗时缩短 **86.5%**，**23 轮压至 3 轮**）——`browser_batch` 首尾单次增量流水线与 `text+role` 跨弹窗语义寻址、弹窗打开零回合内联 `delta.dialogInteractive` 新 `ref`、`read_page` 激活弹窗置顶与 `mode:"diff"` 增量树（省 **96%** 字节）、原生穿透 `closed` Shadow DOM、兼容 Lexical/ProseMirror 富文本写入、1:1 CSS 视口极速截图（体积省 **70%**）及原生 JS 弹窗防死锁（保持 17 工具零膨胀，135/135 测试全绿）。
+> **v0.9.7 / l30 更新亮点**：长链条复杂网页极速流水线架构升级（复杂多弹窗 SPA 端到端耗时缩短 **86.5%**，**23 轮压至 3 轮**）——`browser_batch` 首尾单次增量流水线与 `text+role` 跨弹窗语义寻址、弹窗打开零回合内联 `delta.dialogInteractive` 新 `ref`、慢三方 iframe 卡加载时主文档稳定提前放行（实测 `16s → 1.8s`）、`read_page` 激活弹窗置顶与 `mode:"diff"` 增量树（省 **96%** 字节）、原生穿透 `closed` Shadow DOM、兼容 Lexical/ProseMirror 富文本写入、1:1 CSS 视口极速截图（体积省 **70%**）及原生 JS 弹窗防死锁（保持 17 工具零膨胀，136/136 测试全绿）。
 
 **AgentLimb 是一款跨平台、MIT 开源的 Chrome 浏览器控制扩展 + 纯本地 MCP 宿主（`127.0.0.1`），让任意支持 MCP 的 AI 智能体都能直接操控你正在使用的真实浏览器。**  
 开箱原生内置于 **[Tedcub](https://github.com/hooosberg/tedcub)（免配置 macOS / Windows 开源多智能体桌面工作台）**，并无差别通用适配 **腾讯 WorkBuddy、豆包 MCP、Claude Code、OpenAI Codex、Cursor、Antigravity、Windsurf、Trae、Cline、Roo Code** 等全部标准 MCP 客户端，支持 **Windows / macOS / Linux**（Chrome / Edge / Brave / Arc）。
@@ -19,6 +19,7 @@
 ### 核心优势
 
 - **标准 MIT 开源 · 100% 本地隐私**：OSI 标准 MIT 协议（个人与企业商用零风险），纯本地回环通信、零云端中转、零 npm 第三方依赖，代码清晰可审计。
+- **长链条极速流水线与复杂 SPA 穿透（`v0.9.7`）**：复杂多弹窗网页操作从 **23 轮压至 3 轮（端到端提速 86.5%）**——单流水线 `browser_batch`（支持跨弹窗 `text+role` 免预读直点与末尾带图）、新弹窗 `delta.dialogInteractive` 零回合内联 `ref`、慢三方 iframe 卡加载时主文档就绪提前放行、`read_page(mode:"diff")` 增量快照（省 **96%** 字节）、Retina 1:1 CSS 视口直截（省 **70%** 体积），并原生打通 `closed` Shadow DOM 与 Lexical/ProseMirror 富文本输入。
 - **已上架 Chrome 官方商店（5.0★ 满分 · 560+ 用户）**：支持商店一键安装，也提供离线解压包满足国内直装需求。
 - **复用真实登录态 + 多标签后台并发（不抢焦点）**：直接驱动你日常已登录的 Chrome，Cookie / 登录态 / 插件全部保留；支持在独立橙色标签组内**同时操控多个后台标签页**，通过焦点模拟运行，不打扰你当前看网页。
 - **原生后台大文件上传（`upload_file`）**：无需弹出系统文件选择框、不抢焦点，支持多图/多文件与视频大文件直接注入上传，非常适合**自动化上传视频节目、多平台图文分发、表单批量录入**等真实生产场景。
@@ -34,6 +35,8 @@
 | **多标签后台并发不抢焦点** | **支持（后台焦点模拟）** | 仅无头模式 | 多数需抢占前台焦点 |
 | **多 Chrome 账号窗口路由** | **原生支持（`browser` 参数）** | 需手动启动多实例 | 较少支持 |
 | **后台静默大文件/视频上传** | **原生支持（`upload_file`）** | 仅无头模式 | 较少支持 |
+| **长链条极速合批与省流快照** | **单流水线 `browser_batch`（`text+role` 直点）+ `mode:"diff"`（省 96%）+ 1:1 截图（省 70%）** | 单步往返 + 整页重读 | 单步往返 |
+| **闭影 DOM 与富文本框架穿透** | **原生支持（`open`/`closed` Shadow DOM + Lexical/ProseMirror）** | 仅开放 Shadow / 需手写脚本 | 部分支持 |
 | **网络抓包与控制台调试** | **原生支持（200 条环形缓冲）** | 支持 | 部分支持 |
 | **通用 AI 客户端适配** | **全兼容（对话 Agent + IDE 均可）** | 全兼容 | 部分绑定特定 IDE |
 
@@ -148,12 +151,15 @@ npm test                         # 协议端到端测试（含模拟扩展）
 | 2 | 每个动作 `debugger.attach` + `detach`（每次 10–50ms，且和 DevTools 抢锁） | **按标签持久 attach**，in-flight 去重，仅在被 Chrome 踢掉时重连 |
 | 3 | 内容脚本按需注入，每次快照都问一遍 | manifest `document_start` 全帧常驻 a11y 脚本，ref 映射用 WeakMap 缓存 |
 | 4 | 只能操作前台标签 | `Emulation.setFocusEmulationEnabled` 焦点模拟 + 自动静音，**后台标签可操控**，不抢用户焦点 |
-| 5 | 截图固定 PNG，动辄超限 | JPEG 自适应质量（75→10 降级），base64 预算 ~1.2MB |
-| 6 | 一步一个工具调用，来回 RTT 叠加 | `browser_batch` 一次提交最多 20 个动作 |
+| 5 | 截图固定 PNG，高分屏体积大且坐标需换算 | **Retina 1:1 CSS 视口直出（`1/dpr`，体积省 70% 且点击坐标 1:1 对齐）** + JPEG 自适应质量（75→10） |
+| 6 | 一步一个工具调用，来回 RTT 与中间 DOM 重复扫描叠加 | **首尾单次 Digest 的极速 `browser_batch`**（单次 20 步、跨弹窗 `text+role` 语义直点、CDP 焦点缓存、末尾原生带图） |
 | 7 | task_plan / task_step_done / task_complete / task_fail 四个工具 + 侧栏进度渲染纯开销 | **极简收口移除**（15 个精简浏览器工具，另有本地 `say` 与 `ping`） |
+| 8 | 慢三方广告/统计 iframe 拖住 `tab.status="loading"` 傻等 15 秒超时 | **主文档稳定探测提前放行 `navigate`**，主帧 `readyState` 与节点数落定即返回（慢子帧站点实测 `16s → 1.8s`） |
+| 9 | 打开弹窗或页面复查时每次都重拉整页树，浪费轮次与上下文 | **零回合内联 `delta.dialogInteractive` 弹窗新 `ref`**、`read_page` 激活弹窗置顶 + **`mode:"diff"`（省 96% 字节）** |
+| 10 | 后台隐藏标签受 `rAF` 节流卡顿；`closed` Shadow DOM 与富文本框架拒收普通赋值 | 后台隐藏标签跳过 `rAF` 直读同步布局；`chrome.dom.openOrClosedShadowRoot` 闭影穿透；可取消 `beforeinput` + 宏任务对齐刷入 Lexical/ProseMirror |
 
-其他细节：CDP 命令全部带超时；console/network 在持久会话上常驻捕获（环形缓冲 200 条）；
-密码/敏感字段在 a11y 树里直接脱敏；同源 iframe 与 shadow DOM 可走入树并带坐标偏移。
+其他细节：CDP 命令全部带超时；console/network 在持久会话上常驻捕获（环形缓冲 200 条，支持按 `requestId` 直读响应体）；
+密码/敏感字段在 a11y 树里直接脱敏；同源 iframe 与 open/closed shadow DOM 可走入树并带坐标偏移；原生 JS `alert`/`confirm`/`prompt` 阻塞弹窗可通过 `computer({ action: "dialog" })` 直接放行。
 
 ## 工具清单（17 个，含本地 `say` 与连通检查 `ping`）
 

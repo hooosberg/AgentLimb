@@ -15,11 +15,11 @@
 
 **长链条复杂网页极速流水线（单回合语义批处理、零回合弹窗 `ref` 内联、闭影穿透与 1:1 视口直截）**
 
-- **消除后台标签 `rAF` 节流与 `status=loading` 8s 冷阻塞（`kernel/control/content/a11y-tree.js` · `kernel/control/background/router.js`）**：后台隐藏标签（`document.hidden`）跳过 `requestAnimationFrame` 直接读取同步布局；`pageMessage` 仅对 `discarded` 休眠标签执行前置重载，正常标签不再因慢三方资源保持 `loading` 而前置阻塞 8 秒，改由内容脚本内部对齐 `DOMContentLoaded`。
+- **消除后台标签 `rAF` 节流、慢三方 iframe 15s 超时与 `status=loading` 8s 冷阻塞（`kernel/control/content/a11y-tree.js` · `kernel/control/background/router.js`）**：后台隐藏标签（`document.hidden`）跳过 `requestAnimationFrame` 直接读取同步布局；`navigate` 在慢三方子帧拖住 `loading` 时探测主文档 `readyState` 与 DOM 节点稳定即提前放行（实测 `16s → 1.8s`）；`pageMessage` 仅对 `discarded` 休眠标签执行前置重载。
 - **`browser_batch` 极速单流水线与状态缓存（`router.js` · `debugger.js` · `tab-marker.js`）**：多步批处理仅在首尾采集一次 `AGENTLIMB_STATE_DIGEST` 并复用标签句柄，砍掉中间步骤的空等与重复 DOM 扫描（10 步后台批处理提速 `65%`）；按标签缓存 CDP `focusEmulated` 与已归组状态；批处理末尾截图通过 `batchImage` 原生返回图像块，避免 JSON 双份 Base64 膨胀。
 - **零工具膨胀打通现代复杂 DOM（`a11y-tree.js` · `state-delta.js` · `tools.js`）**：保持 17 工具精简集不变；接入 `chrome.dom.openOrClosedShadowRoot` 原生穿透 `closed` Shadow DOM；`form_input` 对 `contenteditable` 前置派发可取消 `beforeinput` + 原生编辑管线以兼容 Lexical/ProseMirror/Slate；`read_page` 默认置顶当前打开的弹窗并新增 `mode: "diff"`（快照体积省 `96%`）与 `scope`；动作触发新弹窗时在 `delta.dialogInteractive` 零回合内联可交互 `ref`；`computer` 与 `form_input` 支持 `text + role` 即时语义寻址及内部滚动容器定位。
 - **1:1 CSS 视口极速截图、原生 JS 弹窗防死锁与网络响应体直读（`debugger.js` · `mcp-server.mjs`）**：高分屏（`DPR > 1`）默认按 `1 / dpr` 输出 1:1 CSS 像素视口截图并附带 `viewport` 尺寸与滚动坐标（体积减少 `70%` 且点击坐标 1:1 对齐）；自动放行 `beforeunload` 并支持 `computer({ action: "dialog" })` 处理 `alert`/`confirm`/`prompt`；`read_network_requests` 支持传 `requestId` 读取响应体。
-- **全量回归与真机长链条基准（`tests/speed-fastpath.test.mjs` · `scripts/longchain-bench.mjs`）**：复杂创作者 SPA 长链条操作从 23 轮压至 3 轮（端到端提速 `86.5%`），全套 `135/135` 项自动化测试与 Zero-PII 审计全绿通过。
+- **全量回归与真机长链条基准（`tests/speed-fastpath.test.mjs` · `scripts/longchain-bench.mjs`）**：复杂创作者 SPA 长链条操作从 23 轮压至 3 轮（端到端提速 `86.5%`），并经外网 5 大真实站点实盘压测加固，全套 `136/136` 项自动化测试与 Zero-PII 审计全绿通过。
 
 ## 0.9.6 / l29 — 2026-12-18
 

@@ -132,7 +132,7 @@
           <article class="card">
             <span class="card-kicker" data-en="REAL SESSIONS · MULTI-PROFILE · ANY MCP" data-zh="真实登录态 · 多账号路由 · 全客户端通用">REAL SESSIONS · MULTI-PROFILE · ANY MCP</span>
             <h3 data-en="Choose AgentLimb (v0.9.7 · MIT)" data-zh="选 AgentLimb（v0.9.7 · MIT 开源）">Choose AgentLimb (v0.9.7 · MIT)</h3>
-            <p data-en="Best when Claude Code, Codex, Cursor, or Antigravity must work inside your signed-in Chrome profiles without stealing mouse focus, switch profiles cleanly via browser param, upload files silently via CDP, or batch 20 steps in 1 call." data-zh="最适合需要复用真实已登录 Chrome 账号、不抢鼠标焦点、支持多 Profile 并行路由不串号、静默上传大文件（不弹 macOS Finder 对话框）以及 20 步合批省 Token 的日常操作流。">Best when Claude Code, Codex, Cursor, or Antigravity must work inside your signed-in Chrome profiles without stealing mouse focus, switch profiles cleanly via browser param, upload files silently via CDP, or batch 20 steps in 1 call.</p>
+            <p data-en="Best when Claude Code, Codex, Cursor, or Antigravity must work inside your signed-in Chrome profiles without stealing mouse focus, finish complex multi-modal SPA flows 86.5% faster (23 → 3 turns) via single-digest browser_batch, pierce closed Shadow DOM & rich-text editors, switch profiles via browser param, or upload files silently via CDP." data-zh="最适合需要复用真实已登录 Chrome 账号、不抢鼠标焦点、用单流水线 browser_batch 把复杂多弹窗流程从 23 轮压到 3 轮（提速 86.5%）、穿透 closed Shadow DOM 与富文本、多 Profile 并发路由不串号，以及静默上传大文件不弹 Finder 框的日常操作流。">Best when Claude Code, Codex, Cursor, or Antigravity must work inside your signed-in Chrome profiles without stealing mouse focus, finish complex multi-modal SPA flows 86.5% faster (23 → 3 turns) via single-digest <code>browser_batch</code>, pierce closed Shadow DOM &amp; rich-text editors, switch profiles via <code>browser</code> param, or upload files silently via CDP.</p>
           </article>
 
           <article class="card">
@@ -212,11 +212,18 @@
                 <td data-en="Limited" data-zh="有限">Limited</td>
               </tr>
               <tr>
-                <td data-en="Token-Saving Batch & Compact Tree" data-zh="省 Token 合批与精简 DOM">Token-Saving Batch &amp; Compact Tree</td>
-                <td class="is-highlight" data-en="browser_batch (up to 20 steps/call) + ref-based accessibility tree" data-zh="browser_batch（单次 20 步）+ ref 精简无障碍树"><code>browser_batch</code> (up to 20 steps/call) + ref-based accessibility tree</td>
-                <td data-en="Accessibility snapshot" data-zh="无障碍树快照">Accessibility snapshot</td>
-                <td data-en="Snapshot / screenshot" data-zh="快照 / 截图">Snapshot / screenshot</td>
+                <td data-en="Long-Chain Batch & Token Diet" data-zh="长链条极速合批与省流快照">Long-Chain Batch &amp; Token Diet</td>
+                <td class="is-highlight" data-en="Single-digest browser_batch (20 steps, text+role, 86.5% faster) + inline modal refs + mode:&quot;diff&quot; (-96%) + 1:1 Retina (-70%)" data-zh="单流水线 browser_batch（20 步 text+role 直点，提速 86.5%）+ 弹窗内联 ref + mode:&quot;diff&quot;（省 96%）+ 1:1 截图（省 70%）">Single-digest <code>browser_batch</code> (20 steps, <code>text+role</code>, 86.5% faster) + inline modal refs + <code>mode:"diff"</code> (-96%) + 1:1 Retina (-70%)</td>
+                <td data-en="1 call/step + full a11y snapshot" data-zh="单步往返 + 整页无障碍快照">1 call/step + full a11y snapshot</td>
+                <td data-en="1 call/step + snapshot / screenshot" data-zh="单步往返 + 快照 / 截图">1 call/step + snapshot / screenshot</td>
                 <td data-en="Built-in screenshot/DOM" data-zh="内置截图/DOM">Built-in screenshot/DOM</td>
+              </tr>
+              <tr>
+                <td data-en="Closed Shadow DOM & Rich-Text SPA" data-zh="闭影 DOM 与富文本 SPA 穿透">Closed Shadow DOM &amp; Rich-Text SPA</td>
+                <td class="is-highlight" data-en="Native open/closed Shadow DOM + Lexical/ProseMirror beforeinput + slow-iframe early release" data-zh="原生穿透 open/closed Shadow DOM + Lexical/ProseMirror 状态写入 + 慢子帧提前放行">Native open/closed Shadow DOM + Lexical/ProseMirror <code>beforeinput</code> + slow-iframe early release</td>
+                <td data-en="Open DOM / manual eval" data-zh="开放 DOM / 需手写脚本">Open DOM / manual eval</td>
+                <td data-en="Open Shadow / framework script" data-zh="开放 Shadow / 脚本驱动">Open Shadow / framework script</td>
+                <td data-en="Partial" data-zh="部分支持">Partial</td>
               </tr>
               <tr>
                 <td data-en="100% Local Network & Offline ZIP" data-zh="纯本地通信与免梯离线包">100% Local Network &amp; Offline ZIP</td>
