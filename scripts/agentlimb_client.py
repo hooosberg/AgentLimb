@@ -11,11 +11,44 @@ Features:
 """
 
 import json
+import os
 import urllib.request
 import urllib.error
+from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 DEFAULT_PORTS: Tuple[int, ...] = tuple(range(8765, 8781))
+_TOKEN_CACHE: Dict[int, str] = {}
+
+
+def _agentlimb_home() -> Path:
+    return Path(os.environ.get("HOME") or os.environ.get("USERPROFILE") or str(Path.home())) / ".agentlimb"
+
+
+def _read_bridge_token(port: int, force_refresh: bool = False) -> Optional[str]:
+    env_token = os.environ.get("AGENTLIMB_RPC_TOKEN")
+    if env_token:
+        return env_token.strip()
+    if not force_refresh and port in _TOKEN_CACHE:
+        return _TOKEN_CACHE[port]
+    token_path = _agentlimb_home() / f"bridge-{port}.token"
+    try:
+        token = token_path.read_text(encoding="utf-8").strip()
+        if token:
+            _TOKEN_CACHE[port] = token
+            return token
+    except OSError:
+        pass
+    _TOKEN_CACHE.pop(port, None)
+    return None
+
+
+def _parse_port_from_url(url: str) -> Optional[int]:
+    try:
+        host_port = url.split("://", 1)[1].split("/", 1)[0]
+        return int(host_port.rsplit(":", 1)[1])
+    except Exception:
+        return None
 
 
 def get_bridge_url(host: str = "127.0.0.1", ports: Tuple[int, ...] = DEFAULT_PORTS) -> str:
@@ -59,19 +92,32 @@ def call_tool(
     }
     data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
     url = get_bridge_url(host=host, ports=ports)
-    req = urllib.request.Request(
-        url,
-        data=data,
-        headers={"Content-Type": "application/json"},
-        method="POST",
-    )
-    try:
+    port = _parse_port_from_url(url)
+
+    def _send(token: Optional[str]) -> Any:
+        headers = {"Content-Type": "application/json"}
+        if token:
+            headers["Authorization"] = f"Bearer {token}"
+        req = urllib.request.Request(url, data=data, headers=headers, method="POST")
         with urllib.request.urlopen(req, timeout=timeout + 5) as resp:
             res = json.loads(resp.read().decode("utf-8"))
             if not res.get("ok"):
                 raise RuntimeError(f"AgentLimb tool execution failed: {res.get('error')}")
             return res.get("result")
+
+    token = _read_bridge_token(port) if port is not None else None
+    try:
+        return _send(token)
     except urllib.error.HTTPError as err:
+        # Bridge may have restarted on the same port with a fresh token; retry once.
+        if err.code == 401 and port is not None and not os.environ.get("AGENTLIMB_RPC_TOKEN"):
+            refreshed = _read_bridge_token(port, force_refresh=True)
+            if refreshed and refreshed != token:
+                try:
+                    return _send(refreshed)
+                except urllib.error.HTTPError as retry_err:
+                    body = retry_err.read().decode("utf-8") if retry_err.fp else ""
+                    raise RuntimeError(f"HTTP {retry_err.code}: {body}") from retry_err
         body = err.read().decode("utf-8") if err.fp else ""
         raise RuntimeError(f"HTTP {err.code}: {body}") from err
 

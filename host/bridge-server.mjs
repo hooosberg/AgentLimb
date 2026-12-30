@@ -19,14 +19,145 @@ import { createServer } from 'node:http';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { mkdirSync, readFileSync, writeFileSync, existsSync, renameSync, rmSync, statSync } from 'node:fs';
-import { randomUUID, createHash } from 'node:crypto';
+import { mkdirSync, readFileSync, writeFileSync, existsSync, renameSync, rmSync, statSync, realpathSync, chmodSync } from 'node:fs';
+import { randomUUID, randomBytes, createHash, timingSafeEqual } from 'node:crypto';
 
 import { BRIDGE_HOST, HOME_DIR_NAME, APP_VERSION, APP_BUILD, WIRE, resolveBridgePorts } from '../kernel/shared/constants.js';
 import { classifyAgentLimbFault } from '../kernel/shared/fault-layer.js';
 
 export function agentlimbHome() {
   return join(process.env.HOME || process.env.USERPROFILE || homedir(), HOME_DIR_NAME);
+}
+
+export function bridgeTokenPath(port) {
+  return join(agentlimbHome(), `bridge-${port}.token`);
+}
+
+function isExtensionOrigin(origin) {
+  return typeof origin === 'string' && /^chrome-extension:\/\/[a-z0-9-]+$/i.test(origin.trim());
+}
+
+function isAllowedHost(hostHeader, activePort) {
+  if (typeof hostHeader !== 'string' || !activePort) return false;
+  const h = hostHeader.trim().toLowerCase();
+  return h === `127.0.0.1:${activePort}` || h === `localhost:${activePort}` || h === `[::1]:${activePort}`;
+}
+
+function isJsonContentType(header) {
+  return typeof header === 'string' && /^application\/json(?:\s*;|$)/i.test(header.trim());
+}
+
+function tokensEqual(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string' || !a || !b) return false;
+  const bufA = Buffer.from(a, 'utf8');
+  const bufB = Buffer.from(b, 'utf8');
+  if (bufA.length !== bufB.length) return false;
+  return timingSafeEqual(bufA, bufB);
+}
+
+function writeSecretFile(file, value) {
+  mkdirSync(agentlimbHome(), { recursive: true });
+  const temp = `${file}.${randomUUID()}.tmp`;
+  writeFileSync(temp, value, { mode: 0o600 });
+  try {
+    chmodSync(temp, 0o600);
+  } catch (_) { /* ignore on platforms without POSIX modes */ }
+  try {
+    renameSync(temp, file);
+  } catch (_) {
+    try {
+      writeFileSync(file, value, { mode: 0o600 });
+    } finally {
+      try { rmSync(temp, { force: true }); } catch { /* ignore */ }
+    }
+  }
+  try {
+    chmodSync(file, 0o600);
+  } catch (_) { /* ignore on platforms without POSIX modes */ }
+}
+
+const SENSITIVE_DIR_SEGMENTS = [
+  '/.ssh/',
+  '/.aws/',
+  '/.gnupg/',
+  '/.kube/',
+  '/.config/gcloud/',
+  '/.azure/',
+  '/.agentlimb/',
+  '/library/keychains/',
+  '/library/cookies/',
+  '/library/safari/',
+  '/library/application support/google/chrome/',
+  '/library/application support/bravesoftware/',
+  '/library/application support/chromium/',
+  '/library/application support/microsoft edge/',
+  '/library/application support/arc/',
+  '/.config/google-chrome/',
+  '/.config/chromium/',
+  '/.config/bravesoftware/',
+  '/.config/microsoft-edge/',
+  '/.mozilla/firefox/',
+  '/appdata/local/google/chrome/',
+  '/appdata/local/microsoft/edge/',
+  '/appdata/local/bravesoftware/',
+  '/appdata/roaming/mozilla/firefox/',
+];
+
+const SENSITIVE_BASENAMES = new Set([
+  '.env',
+  '.netrc',
+  '.npmrc',
+  '.pypirc',
+  '.git-credentials',
+  'id_rsa',
+  'id_dsa',
+  'id_ecdsa',
+  'id_ed25519',
+]);
+
+const SAFE_ENV_SUFFIXES = ['.example', '.sample', '.template', '.dist'];
+
+const SENSITIVE_SYSTEM_PATHS = [
+  '/etc/shadow',
+  '/etc/master.passwd',
+  '/etc/sudoers',
+  '/private/etc/shadow',
+  '/private/etc/master.passwd',
+  '/private/etc/sudoers',
+];
+
+function isSensitiveUploadPath(filePath) {
+  const normalized = String(filePath || '').replace(/\\/g, '/').toLowerCase();
+  if (!normalized) return false;
+  if (normalized.startsWith('/proc/') || normalized.startsWith('/sys/')) return true;
+  for (const sysPath of SENSITIVE_SYSTEM_PATHS) {
+    if (normalized === sysPath || normalized.startsWith(`${sysPath}/`)) return true;
+  }
+  if (normalized.includes('/.docker/config.json')) return true;
+  for (const seg of SENSITIVE_DIR_SEGMENTS) {
+    if (normalized.includes(seg)) return true;
+  }
+  const base = normalized.slice(normalized.lastIndexOf('/') + 1);
+  if (SENSITIVE_BASENAMES.has(base)) return true;
+  if (base.startsWith('.env.') && !SAFE_ENV_SUFFIXES.some((s) => base.endsWith(s))) return true;
+  return false;
+}
+
+const MAX_HTTP_BODY_BYTES = 16 * 1024 * 1024;
+
+async function readRequestBody(req, limitBytes = MAX_HTTP_BODY_BYTES) {
+  const chunks = [];
+  let total = 0;
+  for await (const chunk of req) {
+    total += chunk.length;
+    if (total > limitBytes) {
+      const err = new Error('request body too large');
+      err.statusCode = 413;
+      throw err;
+    }
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks);
 }
 
 /**
@@ -74,6 +205,15 @@ export function normalizeUploadFiles(input) {
     }
     if (!st.isFile()) {
       throw new Error(`upload_file: path is not a regular file: ${abs}`);
+    }
+    let realAbs = abs;
+    try {
+      realAbs = realpathSync(abs);
+    } catch (_) {
+      throw new Error(`upload_file: cannot resolve real path: ${abs}`);
+    }
+    if (isSensitiveUploadPath(abs) || isSensitiveUploadPath(realAbs)) {
+      throw new Error(`upload_file: blocked sensitive path: ${raw.trim()}`);
     }
     return abs;
   });
@@ -155,6 +295,8 @@ export function createBridge({
   let everConnected = false;
   let server = null;
   let port = null;
+  let rpcToken = null;
+  let rpcTokenFile = null;
   let heartbeat = null;
   // /health is polled several times per second by every browser tab's discovery
   // loop. Reading the trust files on each probe blocked the event loop for tens
@@ -309,8 +451,11 @@ export function createBridge({
     }
   }
 
-  function broadcast(frame) {
-    for (const conn of sseClients.values()) sendTo(conn, frame);
+  function broadcast(frame, { grantedOnly = false } = {}) {
+    for (const conn of sseClients.values()) {
+      if (grantedOnly && conn.granted !== true) continue;
+      sendTo(conn, frame);
+    }
   }
 
   function activeConnection() {
@@ -351,21 +496,58 @@ export function createBridge({
 
   // ── HTTP ───────────────────────────────────────────────────────────────────
   async function handleRequest(req, res) {
-    const url = new URL(req.url, `http://${req.headers.host}`);
-    const cors = {
-      'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type',
-    };
+    const baseHeaders = { 'X-Content-Type-Options': 'nosniff' };
+    if (!isAllowedHost(req.headers.host, port)) {
+      res.writeHead(403, { ...baseHeaders, 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: false, error: 'forbidden host' }));
+      return;
+    }
+
+    const origin = req.headers.origin;
+    const extOrigin = isExtensionOrigin(origin);
+    const cors = extOrigin
+      ? {
+          ...baseHeaders,
+          'Access-Control-Allow-Origin': origin.trim(),
+          Vary: 'Origin',
+          'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+          'Access-Control-Allow-Headers': 'Content-Type',
+        }
+      : { ...baseHeaders };
+
+    let url;
+    try {
+      url = new URL(req.url, `http://${req.headers.host}`);
+    } catch (_) {
+      res.writeHead(400, { ...baseHeaders, 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: false, error: 'invalid url' }));
+      return;
+    }
 
     if (req.method === 'OPTIONS') {
+      if (!extOrigin || url.pathname === '/api/tool') {
+        res.writeHead(403, { ...baseHeaders, 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ ok: false, error: 'forbidden origin' }));
+        return;
+      }
       res.writeHead(204, cors);
       res.end();
       return;
     }
 
+    // Reject requests bearing any non-extension Origin (web pages, sandboxed iframes, null, etc.).
+    if (origin !== undefined && !extOrigin) {
+      res.writeHead(403, { ...baseHeaders, 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: false, error: 'forbidden origin' }));
+      return;
+    }
+
+    const secFetchSite = typeof req.headers['sec-fetch-site'] === 'string'
+      ? req.headers['sec-fetch-site'].trim().toLowerCase()
+      : '';
+
     if (req.method === 'GET' && url.pathname === '/health') {
-      res.writeHead(200, { ...cors, 'Content-Type': 'application/json' });
+      res.writeHead(200, { ...cors, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
       res.end(JSON.stringify({
         ok: true,
         service: 'agentlimb-bridge',
@@ -383,27 +565,50 @@ export function createBridge({
       return;
     }
 
-    // HTTP Tool RPC: 允许本地脚本直接通过 POST /api/tool 调用任意浏览器工具
+    // HTTP Tool RPC: local scripts only — strictly blocks all browser origins and requires Bearer token.
     if (req.method === 'POST' && url.pathname === '/api/tool') {
-      const chunks = [];
-      for await (const chunk of req) chunks.push(chunk);
+      if (origin !== undefined || secFetchSite) {
+        res.writeHead(403, { ...baseHeaders, 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ ok: false, error: 'browser origins are forbidden on /api/tool' }));
+        return;
+      }
+      if (!isJsonContentType(req.headers['content-type'])) {
+        res.writeHead(415, { ...baseHeaders, 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ ok: false, error: 'Content-Type must be application/json' }));
+        return;
+      }
+      const auth = req.headers.authorization || '';
+      const match = /^Bearer\s+(\S+)$/i.exec(auth.trim());
+      if (!match || !tokensEqual(match[1], rpcToken)) {
+        res.writeHead(401, { ...baseHeaders, 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ ok: false, error: 'unauthorized: valid Bearer token required' }));
+        return;
+      }
+      let rawBody;
+      try {
+        rawBody = await readRequestBody(req);
+      } catch (err) {
+        res.writeHead(err.statusCode || 400, { ...baseHeaders, 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ ok: false, error: err.message }));
+        return;
+      }
       let requestedTool = '';
       try {
-        const body = chunks.length ? JSON.parse(Buffer.concat(chunks).toString('utf8')) : {};
+        const body = rawBody.length ? JSON.parse(rawBody.toString('utf8')) : {};
         const { tool, arguments: toolArgs, timeoutMs } = body;
         requestedTool = String(tool || '');
         if (tool === 'say') {
           const ok = sayToUser(toolArgs?.text, toolArgs?.browser);
-          res.writeHead(200, { ...cors, 'Content-Type': 'application/json' });
+          res.writeHead(200, { ...baseHeaders, 'Content-Type': 'application/json' });
           res.end(JSON.stringify({ ok: true, result: { ok, text: toolArgs?.text } }));
           return;
         }
         const result = await callTool(tool, toolArgs, timeoutMs || 60000);
-        res.writeHead(200, { ...cors, 'Content-Type': 'application/json' });
+        res.writeHead(200, { ...baseHeaders, 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ ok: true, result }));
       } catch (err) {
         const fault = classifyAgentLimbFault(err.message, requestedTool);
-        res.writeHead(200, { ...cors, 'Content-Type': 'application/json' });
+        res.writeHead(200, { ...baseHeaders, 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ ok: false, error: err.message, faultLayer: fault.layer, retryable: fault.retryable, hint: fault.hint }));
       }
       return;
@@ -439,11 +644,27 @@ export function createBridge({
     }
 
     if (req.method === 'POST' && url.pathname === '/api/message') {
-      const chunks = [];
-      for await (const chunk of req) chunks.push(chunk);
+      if (!extOrigin && (secFetchSite === 'cross-site' || secFetchSite === 'same-site')) {
+        res.writeHead(403, { ...baseHeaders, 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ ok: false, error: 'forbidden origin' }));
+        return;
+      }
+      if (!isJsonContentType(req.headers['content-type'])) {
+        res.writeHead(415, { ...baseHeaders, 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ ok: false, error: 'Content-Type must be application/json' }));
+        return;
+      }
+      let rawBody;
+      try {
+        rawBody = await readRequestBody(req);
+      } catch (err) {
+        res.writeHead(err.statusCode || 400, { ...cors, 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ ok: false, error: err.message }));
+        return;
+      }
       let frame;
       try {
-        frame = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+        frame = JSON.parse(rawBody.toString('utf8'));
       } catch (_) {
         res.writeHead(400, { ...cors, 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ ok: false, error: 'invalid JSON' }));
@@ -533,18 +754,19 @@ export function createBridge({
         const bInfo = browserConn?.browser || null;
         log('info', `user message: ${frame.text}${frame.page ? ` (page: ${frame.page.url})` : ''}${bInfo ? ` [browser: ${bInfo.label}]` : ''}`);
         onUserMessage?.(frame.text, frame.page, bInfo);
-        // Relay to every browser so the panel chat and tool-result queues see it.
+        // Relay only to authorized browsers so ungranted SSE listeners cannot eavesdrop on page context/screenshots.
         broadcast({
           t: WIRE.USER_MESSAGE,
           text: frame.text,
           at: frame.at || new Date().toISOString(),
           page: frame.page,
           ...(bInfo ? { browser: bInfo } : {}),
-        });
+        }, { grantedOnly: true });
         break;
       }
 
       case WIRE.REVOKED: {
+        if (frame.client_id && frame.client_id !== clientId) break;
         revokePairing();
         // The channel stays open but is no longer usable: the next tool call must
         // fail with the actionable "not authorized" message instead of reaching
@@ -659,7 +881,7 @@ export function createBridge({
       // off makes HELLO → GRANT effectively free.
       try { req.socket.setNoDelay(true); } catch (_) { /* ignore */ }
       handleRequest(req, res).catch((error) => {
-        res.writeHead(500, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
+        res.writeHead(500, { 'Content-Type': 'application/json', 'X-Content-Type-Options': 'nosniff' });
         res.end(JSON.stringify({ ok: false, error: error.message }));
       });
     });
@@ -680,6 +902,10 @@ export function createBridge({
       }
     }
     if (port == null) throw new Error(`no free port in ${candidates.join(', ')}`);
+
+    rpcToken = randomBytes(32).toString('hex');
+    rpcTokenFile = bridgeTokenPath(port);
+    writeSecretFile(rpcTokenFile, `${rpcToken}\n`);
 
     // Heartbeat: keeps a live extension worker from idling out (well under the
     // 30 s limit) and detects dead browsers. The extension answers each PING
@@ -714,6 +940,15 @@ export function createBridge({
     }
     sseClients.clear();
     tokenIndex.clear();
+    if (rpcTokenFile && rpcToken) {
+      try {
+        if (readFileSync(rpcTokenFile, 'utf8').trim() === rpcToken) {
+          rmSync(rpcTokenFile, { force: true });
+        }
+      } catch (_) { /* ignore */ }
+    }
+    rpcToken = null;
+    rpcTokenFile = null;
     if (server) server.close();
   }
 
@@ -735,7 +970,7 @@ export function createBridge({
         return true;
       }
     }
-    broadcast({ t: WIRE.AGENT_MESSAGE, text: clean, at });
+    broadcast({ t: WIRE.AGENT_MESSAGE, text: clean, at }, { grantedOnly: true });
     log('info', `agent → panel: ${clean.slice(0, 120)}`);
     return true;
   }
@@ -754,6 +989,7 @@ export function createBridge({
     sayToUser,
     isPaired,
     getPort: () => port,
+    getRpcToken: () => rpcToken,
     getActiveBrowser: () => activeBrowserId != null,
     listBrowsers,
     connectionStatus,

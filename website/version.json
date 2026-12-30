@@ -1,9 +1,9 @@
 {
   "product": "agentlimb",
-  "version": "0.9.7",
-  "build": "l30",
-  "publishedAt": "2026-12-29",
-  "downloadUrl": "https://agentlimb.com/downloads/AgentLimb-Chrome-Extension.zip?v=0.9.7-l30",
+  "version": "0.9.8",
+  "build": "l31",
+  "publishedAt": "2026-12-30",
+  "downloadUrl": "https://agentlimb.com/downloads/AgentLimb-Chrome-Extension.zip?v=0.9.8-l31",
   "websiteUrl": "https://agentlimb.com/",
   "releaseUrl": "https://agentlimb.com/"
 }

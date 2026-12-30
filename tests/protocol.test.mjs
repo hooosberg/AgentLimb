@@ -12,7 +12,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { mkdtempSync, rmSync, readFileSync, existsSync } from 'node:fs';
+import { mkdtempSync, rmSync, readFileSync, existsSync, statSync } from 'node:fs';
+import http from 'node:http';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
@@ -182,13 +183,36 @@ async function post(port, frame) {
   return res.json();
 }
 
-async function postRpc(port, payload) {
+function readRpcToken(home, port) {
+  return readFileSync(join(home, '.agentlimb', `bridge-${port}.token`), 'utf8').trim();
+}
+
+async function postRpc(port, payload, token) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (token) headers.Authorization = `Bearer ${token}`;
   const res = await fetch(`http://127.0.0.1:${port}/api/tool`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers,
     body: JSON.stringify(payload),
   });
   return res.json();
+}
+
+function rawHttpRequest({ port, method = 'GET', path = '/health', headers = {}, body }) {
+  return new Promise((resolve, reject) => {
+    const req = http.request({ hostname: '127.0.0.1', port, method, path, headers }, (res) => {
+      const chunks = [];
+      res.on('data', (c) => chunks.push(c));
+      res.on('end', () => resolve({
+        status: res.statusCode,
+        headers: res.headers,
+        body: Buffer.concat(chunks).toString('utf8'),
+      }));
+    });
+    req.on('error', reject);
+    if (body != null) req.write(body);
+    req.end();
+  });
 }
 
 async function discoverPort(expectedName, timeoutMs = 15000) {
@@ -766,12 +790,19 @@ test('HTTP Tool RPC: direct POST /api/tool call with multi-browser routing suppo
     browser: { id: 'Profile-rpc01', label: 'rpc-browser' },
   })).ok, true);
 
-  // 1. Successful tool execution over POST /api/tool
+  const tokenFile = join(home, '.agentlimb', `bridge-${port}.token`);
+  assert.equal(existsSync(tokenFile), true, 'bridge token file must exist');
+  if (process.platform !== 'win32') {
+    assert.equal(statSync(tokenFile).mode & 0o777, 0o600, 'bridge token file must be 0600');
+  }
+  const rpcToken = readRpcToken(home, port);
+
+  // 1. Successful tool execution over POST /api/tool with valid Bearer token
   const rpcPromise = postRpc(port, {
     tool: 'javascript_eval',
     arguments: { expression: '1 + 1' },
     timeoutMs: 5000,
-  });
+  }, rpcToken);
 
   const toolCall = await sse.waitFor((f) => f.t === WIRE.TOOL_CALL && f.tool === 'javascript_eval');
   assert.equal(toolCall.args.expression, '1 + 1');
@@ -792,7 +823,7 @@ test('HTTP Tool RPC: direct POST /api/tool call with multi-browser routing suppo
   const failPromise = postRpc(port, {
     tool: 'click_element',
     arguments: { selector: '#missing' },
-  });
+  }, rpcToken);
 
   const failCall = await sse.waitFor((f) => f.t === WIRE.TOOL_CALL && f.tool === 'click_element');
   await post(port, {
@@ -806,4 +837,155 @@ test('HTTP Tool RPC: direct POST /api/tool call with multi-browser routing suppo
   const failRes = await failPromise;
   assert.equal(failRes.ok, false);
   assert.match(failRes.error, /element not found/);
+});
+
+test('bridge HTTP security: enforces token auth, strict Origin/Host/Content-Type checks, no wildcard CORS, and granted-only SSE relay', { timeout: 30000 }, async (t) => {
+  const home = mkdtempSync(join(tmpdir(), 'agentlimb-sec-'));
+  t.after(() => rmSync(home, { recursive: true, force: true }));
+
+  const mcp = new McpProcess(home, 'Sec Agent', 'test-sec');
+  await mcp.ready;
+  t.after(() => mcp.stop());
+
+  await mcp.request('initialize', {
+    protocolVersion: '2025-03-26',
+    capabilities: {},
+    clientInfo: { name: 'sec-client', version: '0' },
+  });
+
+  const { port } = await discoverPort('Sec Agent');
+  const rpcToken = readRpcToken(home, port);
+  const extOrigin = 'chrome-extension://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+
+  // 1. /api/tool rejects missing/wrong token
+  assert.equal((await rawHttpRequest({
+    port,
+    method: 'POST',
+    path: '/api/tool',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ tool: 'tabs_context' }),
+  })).status, 401);
+
+  assert.equal((await rawHttpRequest({
+    port,
+    method: 'POST',
+    path: '/api/tool',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${'0'.repeat(64)}` },
+    body: JSON.stringify({ tool: 'tabs_context' }),
+  })).status, 401);
+
+  // 2. /api/tool rejects browser Origin (even with valid token), Origin: null, Sec-Fetch-Site, text/plain, spoofed Host
+  for (const origin of ['https://evil.example', 'null', extOrigin]) {
+    const r = await rawHttpRequest({
+      port,
+      method: 'POST',
+      path: '/api/tool',
+      headers: { 'Content-Type': 'application/json', Origin: origin, Authorization: `Bearer ${rpcToken}` },
+      body: JSON.stringify({ tool: 'tabs_context' }),
+    });
+    assert.equal(r.status, 403, `Origin=${origin} must be rejected on /api/tool`);
+    assert.equal(r.headers['access-control-allow-origin'], undefined);
+  }
+
+  assert.equal((await rawHttpRequest({
+    port,
+    method: 'POST',
+    path: '/api/tool',
+    headers: { 'Content-Type': 'application/json', 'Sec-Fetch-Site': 'cross-site', Authorization: `Bearer ${rpcToken}` },
+    body: JSON.stringify({ tool: 'tabs_context' }),
+  })).status, 403);
+
+  assert.equal((await rawHttpRequest({
+    port,
+    method: 'POST',
+    path: '/api/tool',
+    headers: { 'Content-Type': 'text/plain', Authorization: `Bearer ${rpcToken}` },
+    body: JSON.stringify({ tool: 'tabs_context' }),
+  })).status, 415);
+
+  assert.equal((await rawHttpRequest({
+    port,
+    method: 'POST',
+    path: '/api/tool',
+    headers: { Host: `evil.example:${port}`, 'Content-Type': 'application/json', Authorization: `Bearer ${rpcToken}` },
+    body: JSON.stringify({ tool: 'tabs_context' }),
+  })).status, 403);
+
+  // 3. OPTIONS preflight blocks web origins and /api/tool; allows chrome-extension:// for /api/message
+  const optEvil = await rawHttpRequest({
+    port,
+    method: 'OPTIONS',
+    path: '/api/tool',
+    headers: { Origin: 'https://evil.example' },
+  });
+  assert.equal(optEvil.status, 403);
+  assert.equal(optEvil.headers['access-control-allow-origin'], undefined);
+
+  const optExtTool = await rawHttpRequest({
+    port,
+    method: 'OPTIONS',
+    path: '/api/tool',
+    headers: { Origin: extOrigin },
+  });
+  assert.equal(optExtTool.status, 403);
+
+  const optExtMsg = await rawHttpRequest({
+    port,
+    method: 'OPTIONS',
+    path: '/api/message',
+    headers: { Origin: extOrigin },
+  });
+  assert.equal(optExtMsg.status, 204);
+  assert.equal(optExtMsg.headers['access-control-allow-origin'], extOrigin);
+
+  // 4. /health blocks web origins, removes wildcard CORS, echoes exact chrome-extension:// origin
+  const healthWeb = await rawHttpRequest({ port, method: 'GET', path: '/health', headers: { Origin: 'https://evil.example' } });
+  assert.equal(healthWeb.status, 403);
+  assert.equal(healthWeb.headers['access-control-allow-origin'], undefined);
+
+  const healthLocal = await rawHttpRequest({ port, method: 'GET', path: '/health' });
+  assert.equal(healthLocal.status, 200);
+  assert.equal(healthLocal.headers['access-control-allow-origin'], undefined);
+  assert.equal(healthLocal.headers['x-content-type-options'], 'nosniff');
+
+  const healthExt = await rawHttpRequest({ port, method: 'GET', path: '/health', headers: { Origin: extOrigin } });
+  assert.equal(healthExt.status, 200);
+  assert.equal(healthExt.headers['access-control-allow-origin'], extOrigin);
+
+  // 5. /events and /api/message reject web origins; /api/message requires application/json
+  assert.equal((await rawHttpRequest({ port, method: 'GET', path: '/events?b=evil', headers: { Origin: 'https://evil.example' } })).status, 403);
+  assert.equal((await rawHttpRequest({
+    port,
+    method: 'POST',
+    path: '/api/message',
+    headers: { Origin: 'https://evil.example', 'Content-Type': 'application/json' },
+    body: '{}',
+  })).status, 403);
+  assert.equal((await rawHttpRequest({
+    port,
+    method: 'POST',
+    path: '/api/message',
+    headers: { 'Content-Type': 'text/plain' },
+    body: '{}',
+  })).status, 415);
+
+  // 6. Ungranted SSE listener must not receive USER_MESSAGE broadcasts
+  const sseGranted = new SseClient(`http://127.0.0.1:${port}/events?b=tok-granted`);
+  const sseSpy = new SseClient(`http://127.0.0.1:${port}/events?b=tok-spy`);
+  t.after(async () => {
+    await sseGranted.close();
+    await sseSpy.close();
+  });
+  await sseGranted.waitFor((f) => f.t === WIRE.HELLO);
+  await sseSpy.waitFor((f) => f.t === WIRE.HELLO);
+  await post(port, { b: 'tok-granted', t: WIRE.GRANT, ok: true, name: 'Sec Agent' });
+  await post(port, {
+    b: 'tok-granted',
+    t: WIRE.USER_MESSAGE,
+    text: 'private secret context',
+    page: { url: 'https://private.example', title: 'Private', text: 'secret excerpt' },
+  });
+  await sseGranted.waitFor((f) => f.t === WIRE.USER_MESSAGE && f.text === 'private secret context');
+  await sleep(150);
+  assert.equal(sseSpy.frames.some((f) => f.t === WIRE.USER_MESSAGE), false, 'ungranted SSE listener must not receive USER_MESSAGE');
 });

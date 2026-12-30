@@ -10,15 +10,15 @@
 
 **[Install on Chrome Web Store (5.0★)](https://chromewebstore.google.com/detail/agentlimb/hldldfepjhljhbcneojddjkkodkjglof)** · **[Official Website](https://agentlimb.com/)** · **[Tedcub Desktop (Built-in)](https://github.com/hooosberg/tedcub)** · [Offline Releases](https://github.com/hooosberg/AgentLimb/releases/latest) · [Guide & Examples](https://hooosberg.com/en/apps/agentlimb/?utm_source=agentlimb&utm_medium=readme) · [Video Courses](https://hooosberg.com/en/courses/?utm_source=agentlimb&utm_medium=readme)
 
-Current version: **v0.9.7 / l30** · **MIT Open Source (Free for personal & commercial use)** (see [CHANGELOG.md](./CHANGELOG.md)).
+Current version: **v0.9.8 / l31** · **MIT Open Source (Free for personal & commercial use)** (see [CHANGELOG.md](./CHANGELOG.md)).
 
-> **What's new in v0.9.7 / l30**: Long-chain complex SPA fast-path pipeline (up to **86.5% faster** end-to-end, **23 → 3** turns) — single-digest `browser_batch` with semantic `text`+`role` targeting and trailing screenshots, zero-turn `delta.dialogInteractive` modal ref hydration, early main-frame DOM release when slow 3rd-party iframes stall `loading` (`16s → 1.8s` verified live), `read_page` modal-first priority & `mode:"diff"` (`-96%` bytes), closed Shadow DOM piercing, Lexical/ProseMirror rich-text `form_input`, 1:1 CSS viewport Retina screenshots (`-70%` size), and native JS dialog handling (136/136 tests passing, still lean 17 tools).
+> **What's new in v0.9.8 / l31**: P0 local bridge security hardening with zero workflow friction — strict `Host` DNS-rebinding guard, `chrome-extension://`-only CORS (removing wildcard `*`), `0600` per-port Bearer token auth + `Origin`/`Sec-Fetch-Site`/`Content-Type` enforcement for `POST /api/tool` (`agentlimb_client.py` auto-loads & refreshes tokens on `401`), `grantedOnly` SSE broadcast isolation, and `upload_file` sensitive credential/browser/symlink path blocking (138/138 tests passing). Builds on the **v0.9.7** fast-path pipeline (**86.5% faster**, **23 → 3** turns).
 
 **AgentLimb is a cross-platform, MIT open-source Chrome extension + 100% local MCP bridge (`127.0.0.1`) that lets any MCP-capable AI agent control your real Chrome browser.** Built into **[Tedcub](https://github.com/hooosberg/tedcub)** (zero-config desktop multi-agent OS for macOS & Windows), and works out of the box with **Claude Code, OpenAI Codex, Cursor, Antigravity, Windsurf, Trae, Tencent WorkBuddy, Doubao MCP, Cline, Roo Code**, and any standard MCP client across **Windows, macOS, and Linux** (Chrome / Edge / Brave / Arc).
 
 ### Why AgentLimb?
 
-- **MIT Open Source & 100% Local**: Standard OSI MIT license (safe for personal and commercial use), zero cloud relay, zero telemetry, zero npm runtime dependencies.
+- **MIT Open Source & Hardened 100% Local (`v0.9.8`)**: Standard OSI MIT license (safe for personal and commercial use), zero cloud relay, zero telemetry, zero npm runtime dependencies, plus P0 loopback hardening (`Host` DNS-rebinding guard, `chrome-extension://`-only CORS, `0600` Bearer token auth on `POST /api/tool`, `grantedOnly` SSE isolation, and `upload_file` sensitive-path/symlink blocking).
 - **Long-Chain Fast-Path & Complex SPA Engine (`v0.9.7`)**: Cuts multi-modal SPA round trips from **23 → 3 turns (~86.5% faster)** via single-digest `browser_batch` (cross-modal `text`+`role` targeting, trailing screenshots), zero-turn inline `delta.dialogInteractive` modal refs, early main-frame DOM release against slow 3rd-party iframes, `read_page(mode:"diff")` (`-96%` snapshot bytes), 1:1 CSS-pixel Retina screenshots (`-70%` payload), `closed` Shadow DOM piercing, and Lexical/ProseMirror rich-text `form_input`.
 - **Official Chrome Web Store Extension (5.0★ · 560+ users)**: One-click install from the Chrome Web Store, or load the offline zip in Developer Mode.
 - **Real Logged-In Browser & Background Multi-Tab Control**: Keeps all your cookies, sessions, and extensions intact. Operates multiple background tabs concurrently inside an orange `AgentLimb` tab group via focus emulation, and **never steals your foreground focus**.
@@ -27,7 +27,7 @@ Current version: **v0.9.7 / l30** · **MIT Open Source (Free for personal & comm
 
 ### Comparison with Other Browser MCP Tools
 
-| Feature | **AgentLimb (v0.9.7)** | Playwright / Puppeteer MCP | Typical Single-Tab Extension MCP |
+| Feature | **AgentLimb (v0.9.8)** | Playwright / Puppeteer MCP | Typical Single-Tab Extension MCP |
 |---|---|---|---|
 | **License** | **MIT (Free & Commercial OK)** | Apache-2.0 / MIT | Varies |
 | **Chrome Web Store** | **Yes (5.0★ · 560+ users)** | No (CLI / Headless) | Often unpacked only |

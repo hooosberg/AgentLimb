@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, writeFileSync, rmSync, mkdirSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, rmSync, mkdirSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { pathToFileURL } from 'node:url';
@@ -98,6 +98,54 @@ test('normalizeUploadFiles resolves existing files, expands ~, and rejects inval
     assert.throws(() => normalizeUploadFiles([]), /non-empty files array/);
     assert.throws(() => normalizeUploadFiles([join(dir, 'missing.jpg')]), /file not found/);
     assert.throws(() => normalizeUploadFiles([subDir]), /not a regular file/);
+  } finally {
+    process.env.HOME = prevHome;
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('normalizeUploadFiles blocks sensitive paths and symlinks pointing to secrets', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'agentlimb-upload-sec-'));
+  const prevHome = process.env.HOME;
+  try {
+    process.env.HOME = dir;
+    const sshDir = join(dir, '.ssh');
+    const awsDir = join(dir, '.aws');
+    const limbDir = join(dir, '.agentlimb');
+    const chromeDir = join(dir, 'Library', 'Application Support', 'Google', 'Chrome', 'Default');
+    mkdirSync(sshDir, { recursive: true });
+    mkdirSync(awsDir, { recursive: true });
+    mkdirSync(limbDir, { recursive: true });
+    mkdirSync(chromeDir, { recursive: true });
+
+    const sshKey = join(sshDir, 'id_rsa');
+    const awsCreds = join(awsDir, 'credentials');
+    const bridgeToken = join(limbDir, 'bridge-8765.token');
+    const cookies = join(chromeDir, 'Cookies');
+    const envFile = join(dir, '.env');
+    const envLocal = join(dir, '.env.local');
+    const envExample = join(dir, '.env.example');
+    const okPhoto = join(dir, 'cover.jpg');
+    writeFileSync(sshKey, 'secret');
+    writeFileSync(awsCreds, 'secret');
+    writeFileSync(bridgeToken, 'secret');
+    writeFileSync(cookies, 'secret');
+    writeFileSync(envFile, 'SECRET=1');
+    writeFileSync(envLocal, 'SECRET=1');
+    writeFileSync(envExample, 'FOO=bar');
+    writeFileSync(okPhoto, 'img');
+
+    for (const blocked of [sshKey, '~/.ssh/id_rsa', awsCreds, bridgeToken, cookies, envFile, envLocal]) {
+      assert.throws(() => normalizeUploadFiles([blocked]), /blocked sensitive path/, `must block ${blocked}`);
+    }
+
+    const evilLink = join(dir, 'innocent.jpg');
+    symlinkSync(sshKey, evilLink);
+    assert.throws(() => normalizeUploadFiles([evilLink]), /blocked sensitive path/, 'must block symlink to secret');
+
+    const okLink = join(dir, 'link-cover.jpg');
+    symlinkSync(okPhoto, okLink);
+    assert.deepEqual(normalizeUploadFiles([okPhoto, envExample, okLink]), [okPhoto, envExample, okLink]);
   } finally {
     process.env.HOME = prevHome;
     rmSync(dir, { recursive: true, force: true });

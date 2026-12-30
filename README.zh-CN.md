@@ -9,16 +9,16 @@
 
 **[Chrome 应用商店一键安装 (5.0★)](https://chromewebstore.google.com/detail/agentlimb/hldldfepjhljhbcneojddjkkodkjglof)** · **[独立官网](https://agentlimb.com/)** · **[Tedcub 桌面端（原生内置）](https://github.com/hooosberg/tedcub)** · [离线压缩包](https://github.com/hooosberg/AgentLimb/releases/latest) · [中文教程与配置文档](https://hooosberg.com/apps/agentlimb/?utm_source=agentlimb&utm_medium=readme) · [B 站实战课（¥549 三课合集）](https://hooosberg.com/courses/?utm_source=agentlimb&utm_medium=readme)
 
-当前版本：**v0.9.7 / l30** · **标准 MIT 开源协议（个人与商业均可免费使用）**（变更记录见 [CHANGELOG.md](./CHANGELOG.md)）。
+当前版本：**v0.9.8 / l31** · **标准 MIT 开源协议（个人与商业均可免费使用）**（变更记录见 [CHANGELOG.md](./CHANGELOG.md)）。
 
-> **v0.9.7 / l30 更新亮点**：长链条复杂网页极速流水线架构升级（复杂多弹窗 SPA 端到端耗时缩短 **86.5%**，**23 轮压至 3 轮**）——`browser_batch` 首尾单次增量流水线与 `text+role` 跨弹窗语义寻址、弹窗打开零回合内联 `delta.dialogInteractive` 新 `ref`、慢三方 iframe 卡加载时主文档稳定提前放行（实测 `16s → 1.8s`）、`read_page` 激活弹窗置顶与 `mode:"diff"` 增量树（省 **96%** 字节）、原生穿透 `closed` Shadow DOM、兼容 Lexical/ProseMirror 富文本写入、1:1 CSS 视口极速截图（体积省 **70%**）及原生 JS 弹窗防死锁（保持 17 工具零膨胀，136/136 测试全绿）。
+> **v0.9.8 / l31 更新亮点**：本地桥接 P0 安全加固（零操作损耗、保留 `autoTrust` 与 `v0.9.7` 全部极速链路）——新增防 DNS Rebinding `Host` 校验、移除全站 `ACAO: *` 仅放行 `chrome-extension://` Origin、`POST /api/tool` 启用 `0600` 本机随机 Bearer Token 强鉴权并拒绝网页 `Origin`/`Sec-Fetch-Site` 与非 JSON 请求（`agentlimb_client.py` 自动读/缓存并在 `401` 时刷新重试）、未授权 SSE 隔离消息广播、`upload_file` 基于 `realpathSync` 拦截 SSH/云凭据/浏览器 Profile/`.env` 及软链绕过（138/138 测试全绿）。延续 **v0.9.7** 长链条极速流水线（端到端提速 **86.5%**，**23 轮压至 3 轮**）。
 
 **AgentLimb 是一款跨平台、MIT 开源的 Chrome 浏览器控制扩展 + 纯本地 MCP 宿主（`127.0.0.1`），让任意支持 MCP 的 AI 智能体都能直接操控你正在使用的真实浏览器。**  
 开箱原生内置于 **[Tedcub](https://github.com/hooosberg/tedcub)（免配置 macOS / Windows 开源多智能体桌面工作台）**，并无差别通用适配 **腾讯 WorkBuddy、豆包 MCP、Claude Code、OpenAI Codex、Cursor、Antigravity、Windsurf、Trae、Cline、Roo Code** 等全部标准 MCP 客户端，支持 **Windows / macOS / Linux**（Chrome / Edge / Brave / Arc）。
 
 ### 核心优势
 
-- **标准 MIT 开源 · 100% 本地隐私**：OSI 标准 MIT 协议（个人与企业商用零风险），纯本地回环通信、零云端中转、零 npm 第三方依赖，代码清晰可审计。
+- **标准 MIT 开源 · 加固本地回环（`v0.9.8`）**：OSI 标准 MIT 协议（个人与企业商用零风险），纯本地回环通信、零云端中转、零 npm 第三方依赖，并内置防 DNS Rebinding、精确扩展 CORS、`POST /api/tool` `0600` Bearer Token 强鉴权、SSE 广播隔离与 `upload_file` 敏感路径/软链拦截。
 - **长链条极速流水线与复杂 SPA 穿透（`v0.9.7`）**：复杂多弹窗网页操作从 **23 轮压至 3 轮（端到端提速 86.5%）**——单流水线 `browser_batch`（支持跨弹窗 `text+role` 免预读直点与末尾带图）、新弹窗 `delta.dialogInteractive` 零回合内联 `ref`、慢三方 iframe 卡加载时主文档就绪提前放行、`read_page(mode:"diff")` 增量快照（省 **96%** 字节）、Retina 1:1 CSS 视口直截（省 **70%** 体积），并原生打通 `closed` Shadow DOM 与 Lexical/ProseMirror 富文本输入。
 - **已上架 Chrome 官方商店（5.0★ 满分 · 560+ 用户）**：支持商店一键安装，也提供离线解压包满足国内直装需求。
 - **复用真实登录态 + 多标签后台并发（不抢焦点）**：直接驱动你日常已登录的 Chrome，Cookie / 登录态 / 插件全部保留；支持在独立橙色标签组内**同时操控多个后台标签页**，通过焦点模拟运行，不打扰你当前看网页。
@@ -27,7 +27,7 @@
 
 ### 与同类浏览器控制 MCP 工具对比
 
-| 维度 | **AgentLimb (v0.9.7)** | Playwright / Puppeteer MCP | 常规单标签扩展 MCP |
+| 维度 | **AgentLimb (v0.9.8)** | Playwright / Puppeteer MCP | 常规单标签扩展 MCP |
 |---|---|---|---|
 | **开源协议** | **MIT（免费、可商用）** | Apache-2.0 / MIT | 不一 |
 | **Chrome 应用商店** | **已上架（5.0★ · 560+ 用户）** | 无（CLI/无头浏览器） | 多数仅支持手动解压 |

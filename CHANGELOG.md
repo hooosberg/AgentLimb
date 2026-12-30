@@ -11,6 +11,16 @@
 
 ---
 
+## 0.9.8 / l31 — 2026-12-30
+
+**本地桥接 P0 安全加固（防 DNS Rebinding、收紧 CORS、`POST /api/tool` 强鉴权、SSE 隔离与 `upload_file` 敏感路径拦截）**
+
+- **`Host` 校验与精确扩展 CORS（`host/bridge-server.mjs`）**：仅放行 `127.0.0.1:<port>`、`localhost:<port>`、`[::1]:<port>` 请求头以防 DNS Rebinding（其余返回 `403`）；移除全站 `Access-Control-Allow-Origin: *`（含 500 兜底），仅对 `chrome-extension://` Origin 精确回显并放行 `OPTIONS` 预检，非扩展网页与 `Origin: null` 一律 `403`；全量响应附带 `X-Content-Type-Options: nosniff`，`/health` 增加 `Cache-Control: no-store`。
+- **`POST /api/tool` 本机 Bearer Token 强鉴权（`host/bridge-server.mjs` · `scripts/agentlimb_client.py`）**：启动时生成 32B 随机令牌写入 `~/.agentlimb/bridge-<port>.token`（`0600` 权限，进程退出清理）；强制 `Authorization: Bearer <token>`（`timingSafeEqual`，`401`）、`Content-Type: application/json`（`415`），拒绝任何携带 `Origin` 或 `Sec-Fetch-Site` 的浏览器请求（`403`）并限制 16MB 请求体上限（`413`）。Python RPC 客户端 `agentlimb_client.py` 自动读取并缓存令牌（支持 `AGENTLIMB_RPC_TOKEN` 覆盖），遇 `401` 自动刷新重试一次。
+- **SSE 广播隔离与 `/api/message` 加固（`host/bridge-server.mjs`）**：`/api/message` 拒绝跨站/同站网页来源并强制 JSON；`USER_MESSAGE` 与 `AGENT_MESSAGE` 改为 `grantedOnly: true` 广播，防止未授权 SSE 连接窃听消息正文或截图；`REVOKED` 校验 `client_id` 匹配。
+- **`upload_file` 敏感路径与软链绕过拦截（`host/bridge-server.mjs`）**：`normalizeUploadFiles` 使用 `realpathSync` 同时校验原路径与软链真实目标，拦截 `~/.ssh`、`~/.aws`、`~/.gnupg`、`~/.kube`、`~/.docker/config.json`、`~/.config/gcloud`、`~/.azure`、`~/.agentlimb`、浏览器 Profile/Keychain/Cookies/Safari、`.env`/`.env.*`（放行 `.example`/`.sample`/`.template`/`.dist`）、`.netrc`/`.npmrc`/`.pypirc`/`.git-credentials`、SSH 私钥及 `/etc/shadow` 等敏感系统文件（正常媒体、文档与良性软链零影响）。
+- **回归测试补强（`tests/protocol.test.mjs` · `tests/upload-file.test.mjs`）**：新增 DNS Rebinding、CORS/Origin、`Sec-Fetch-Site`、`text/plain`、Token 缺失/错误/权限 `0600`、未授权 SSE 隔离与敏感路径/软链绕过回归测试，全量 `138/138` 自动化测试全绿通过。`autoTrust` 零点击配对体验与 `v0.9.7` 全部提速链路完全无损保留。
+
 ## 0.9.7 / l30 — 2026-12-29
 
 **长链条复杂网页极速流水线（单回合语义批处理、零回合弹窗 `ref` 内联、闭影穿透与 1:1 视口直截）**
