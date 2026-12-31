@@ -1,44 +1,41 @@
 # AgentLimb
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-green?style=flat-square)](./LICENSE)
-[![Chrome Web Store](https://img.shields.io/badge/Chrome%20%E5%95%86%E5%BA%97-5.0%E2%98%85%20%C2%B7%20560%2B%20%E7%94%A8%E6%88%B7-4285F4?style=flat-square&logo=googlechrome&logoColor=white)](https://chromewebstore.google.com/detail/agentlimb/hldldfepjhljhbcneojddjkkodkjglof)
-[![GitHub stars](https://img.shields.io/github/stars/hooosberg/AgentLimb?style=flat-square)](https://github.com/hooosberg/AgentLimb/stargazers)
+[![Chrome Web Store](https://img.shields.io/badge/Chrome%20%E5%95%86%E5%BA%97-Install-4285F4?style=flat-square&logo=googlechrome&logoColor=white)](https://chromewebstore.google.com/detail/agentlimb/hldldfepjhljhbcneojddjkkodkjglof)
 [![Platforms](https://img.shields.io/badge/%E8%B7%A8%E5%B9%B3%E5%8F%B0-Windows%20%7C%20macOS%20%7C%20Linux-555?style=flat-square)](#快速开始)
 
 [English](./README.md) · **简体中文**
 
-**[Chrome 应用商店一键安装 (5.0★)](https://chromewebstore.google.com/detail/agentlimb/hldldfepjhljhbcneojddjkkodkjglof)** · **[独立官网](https://agentlimb.com/)** · **[Tedcub 桌面端（原生内置）](https://github.com/hooosberg/tedcub)** · [离线压缩包](https://github.com/hooosberg/AgentLimb/releases/latest) · [中文教程与配置文档](https://hooosberg.com/apps/agentlimb/?utm_source=agentlimb&utm_medium=readme) · [B 站实战课（¥549 三课合集）](https://hooosberg.com/courses/?utm_source=agentlimb&utm_medium=readme)
+**[Chrome 应用商店](https://chromewebstore.google.com/detail/agentlimb/hldldfepjhljhbcneojddjkkodkjglof)** · [官网](https://agentlimb.com/) · [离线压缩包](https://github.com/hooosberg/AgentLimb/releases/latest) · [Discussions](https://github.com/hooosberg/AgentLimb/discussions) · [Tedcub（内置）](https://github.com/hooosberg/tedcub) · [安全政策](./SECURITY.md)
 
-当前版本：**v0.9.8 / l31** · **标准 MIT 开源协议（个人与商业均可免费使用）**（变更记录见 [CHANGELOG.md](./CHANGELOG.md)）。
+当前版本：**v0.9.8 / l31** · **MIT 开源协议**（变更记录见 [CHANGELOG.md](./CHANGELOG.md)）。
 
-> **v0.9.8 / l31 更新亮点**：本地桥接 P0 安全加固（零操作损耗、保留 `autoTrust` 与 `v0.9.7` 全部极速链路）——新增防 DNS Rebinding `Host` 校验、移除全站 `ACAO: *` 仅放行 `chrome-extension://` Origin、`POST /api/tool` 启用 `0600` 本机随机 Bearer Token 强鉴权并拒绝网页 `Origin`/`Sec-Fetch-Site` 与非 JSON 请求（`agentlimb_client.py` 自动读/缓存并在 `401` 时刷新重试）、未授权 SSE 隔离消息广播、`upload_file` 基于 `realpathSync` 拦截 SSH/云凭据/浏览器 Profile/`.env` 及软链绕过（138/138 测试全绿）。延续 **v0.9.7** 长链条极速流水线（端到端提速 **86.5%**，**23 轮压至 3 轮**）。
+> **v0.9.8 / l31 更新**：本地桥接安全加固——新增防 DNS Rebinding `Host` 校验、仅放行 `chrome-extension://` Origin、`POST /api/tool` 启用 `0600` 本机随机 Bearer Token 鉴权并校验 `Origin`/`Sec-Fetch-Site`/`Content-Type`、未授权 SSE 隔离广播，以及 `upload_file` 敏感路径与软链拦截。
 
-**AgentLimb 是一款跨平台、MIT 开源的 Chrome 浏览器控制扩展 + 纯本地 MCP 宿主（`127.0.0.1`），让任意支持 MCP 的 AI 智能体都能直接操控你正在使用的真实浏览器。**  
-开箱原生内置于 **[Tedcub](https://github.com/hooosberg/tedcub)（免配置 macOS / Windows 开源多智能体桌面工作台）**，并无差别通用适配 **腾讯 WorkBuddy、豆包 MCP、Claude Code、OpenAI Codex、Cursor、Antigravity、Windsurf、Trae、Cline、Roo Code** 等全部标准 MCP 客户端，支持 **Windows / macOS / Linux**（Chrome / Edge / Brave / Arc）。
+**AgentLimb 是一款跨平台、MIT 开源的 Chrome 扩展 + 本地 MCP 宿主（`127.0.0.1`），让支持 MCP 的 AI 智能体操控你日常已登录的 Chrome 浏览器。** 支持 **腾讯 WorkBuddy、豆包 MCP、Claude Code、OpenAI Codex、Cursor、Antigravity、Windsurf、Trae、Cline、Roo Code** 等标准 MCP 客户端，覆盖 **Windows / macOS / Linux**（Chrome / Edge / Brave / Arc），并已内置于 **[Tedcub](https://github.com/hooosberg/tedcub)**。
 
-### 核心优势
+### 核心特性
 
-- **标准 MIT 开源 · 加固本地回环（`v0.9.8`）**：OSI 标准 MIT 协议（个人与企业商用零风险），纯本地回环通信、零云端中转、零 npm 第三方依赖，并内置防 DNS Rebinding、精确扩展 CORS、`POST /api/tool` `0600` Bearer Token 强鉴权、SSE 广播隔离与 `upload_file` 敏感路径/软链拦截。
-- **长链条极速流水线与复杂 SPA 穿透（`v0.9.7`）**：复杂多弹窗网页操作从 **23 轮压至 3 轮（端到端提速 86.5%）**——单流水线 `browser_batch`（支持跨弹窗 `text+role` 免预读直点与末尾带图）、新弹窗 `delta.dialogInteractive` 零回合内联 `ref`、慢三方 iframe 卡加载时主文档就绪提前放行、`read_page(mode:"diff")` 增量快照（省 **96%** 字节）、Retina 1:1 CSS 视口直截（省 **70%** 体积），并原生打通 `closed` Shadow DOM 与 Lexical/ProseMirror 富文本输入。
-- **已上架 Chrome 官方商店（5.0★ 满分 · 560+ 用户）**：支持商店一键安装，也提供离线解压包满足国内直装需求。
-- **复用真实登录态 + 多标签后台并发（不抢焦点）**：直接驱动你日常已登录的 Chrome，Cookie / 登录态 / 插件全部保留；支持在独立橙色标签组内**同时操控多个后台标签页**，通过焦点模拟运行，不打扰你当前看网页。
-- **原生后台大文件上传（`upload_file`）**：无需弹出系统文件选择框、不抢焦点，支持多图/多文件与视频大文件直接注入上传，非常适合**自动化上传视频节目、多平台图文分发、表单批量录入**等真实生产场景。
-- **多浏览器 Profile 路由 + 17 个原生完整工具**：通过 `browser` 参数同时区分控制多个 Chrome 账号窗口；原生自带网络请求抓包（`read_network_requests`）、控制台日志（`read_console_messages`）、JS 执行（`javascript_eval`）、无障碍树定位（`read_page`/`find`）、等待（`wait`）与单次 20 步批量执行（`browser_batch`）。
+- **纯本地回环（`v0.9.8`）**：零云端中转、零遥测、零 npm 运行时依赖，内置防 DNS Rebinding、精确扩展 CORS、`0600` Bearer Token 鉴权、SSE 隔离与 `upload_file` 敏感路径拦截。
+- **批量流水线与复杂 SPA 适配（`v0.9.7`）**：支持 `browser_batch`（跨弹窗 `text+role` 定位与末尾带图）、新弹窗 `delta.dialogInteractive` 内联 `ref`、主文档就绪提前放行、`read_page(mode:"diff")` 增量快照、1:1 CSS 视口截图、`closed` Shadow DOM 与 Lexical/ProseMirror 富文本输入。
+- **复用真实登录态与后台多标签**：保留日常 Cookie / 登录态，在橙色标签组内通过焦点模拟操作后台标签页，不抢前台焦点。
+- **后台文件上传（`upload_file`）**：直接注入 `<input type="file">`，不弹出系统文件选择框。
+- **多 Profile 路由 + 17 个工具**：通过 `browser` 参数区分多个 Chrome 窗口，自带网络抓包、控制台日志、JS 执行、`read_page`/`find`、`wait` 与 `browser_batch`。
 
 ### 与同类浏览器控制 MCP 工具对比
 
 | 维度 | **AgentLimb (v0.9.8)** | Playwright / Puppeteer MCP | 常规单标签扩展 MCP |
 |---|---|---|---|
-| **开源协议** | **MIT（免费、可商用）** | Apache-2.0 / MIT | 不一 |
-| **Chrome 应用商店** | **已上架（5.0★ · 560+ 用户）** | 无（CLI/无头浏览器） | 多数仅支持手动解压 |
-| **复用真实登录态 / Cookie** | **支持（日常 Chrome 直连）** | 不支持（空白无头环境易风控） | 支持 |
-| **多标签后台并发不抢焦点** | **支持（后台焦点模拟）** | 仅无头模式 | 多数需抢占前台焦点 |
-| **多 Chrome 账号窗口路由** | **原生支持（`browser` 参数）** | 需手动启动多实例 | 较少支持 |
-| **后台静默大文件/视频上传** | **原生支持（`upload_file`）** | 仅无头模式 | 较少支持 |
-| **长链条极速合批与省流快照** | **单流水线 `browser_batch`（`text+role` 直点）+ `mode:"diff"`（省 96%）+ 1:1 截图（省 70%）** | 单步往返 + 整页重读 | 单步往返 |
-| **闭影 DOM 与富文本框架穿透** | **原生支持（`open`/`closed` Shadow DOM + Lexical/ProseMirror）** | 仅开放 Shadow / 需手写脚本 | 部分支持 |
-| **网络抓包与控制台调试** | **原生支持（200 条环形缓冲）** | 支持 | 部分支持 |
-| **通用 AI 客户端适配** | **全兼容（对话 Agent + IDE 均可）** | 全兼容 | 部分绑定特定 IDE |
+| **开源协议** | MIT | Apache-2.0 / MIT | 不一 |
+| **Chrome 应用商店** | 已上架 | 无（CLI/无头浏览器） | 多数仅支持手动解压 |
+| **复用真实登录态 / Cookie** | 支持 | 不支持（空白无头环境） | 支持 |
+| **多标签后台操作** | 支持（焦点模拟） | 仅无头模式 | 多数需抢前台焦点 |
+| **多 Chrome 窗口路由** | 支持（`browser` 参数） | 需手动启动多实例 | 较少支持 |
+| **后台文件上传** | 支持（`upload_file`） | 仅无头模式 | 较少支持 |
+| **合批与增量快照** | `browser_batch` + `mode:"diff"` | 单步往返 | 单步往返 |
+| **闭影 DOM 与富文本** | 支持（Lexical/ProseMirror） | 仅开放 Shadow / 需手写脚本 | 部分支持 |
+| **网络抓包与控制台** | 支持（200 条环形缓冲） | 支持 | 部分支持 |
+| **客户端适配** | 任意 MCP 客户端 | 任意 MCP 客户端 | 部分绑定特定 IDE |
 
 **复制提示词即完成首次授权，之后可自动重连。** 智能体软件里的 MCP 启用/信任仍由该软件处理；复制打开的 30 分钟窗口内，第一个连上来的 AI 自动受信，全程没有确认页也没有配对码。侧边栏没连接时提供接入提示，连接后变成聊天窗。
 侧边栏开不开，AI 都能干活，它会在自己的后台标签页里操作，不打扰你当前看的页面。
@@ -210,7 +207,9 @@ tests/                         Node 原生 test runner，含端到端协议测�
 
 ## 已知边界
 
+- **不替代 CI 自动化测试**：如果是无人值守的无头回归测试或 CI 抓包，请直接用 Playwright / Puppeteer；AgentLimb 只面向操作你日常已登录桌面 Chrome 的场景。
 - 同时最多发现 `BRIDGE_PORTS` 定义的候选 MCP 宿主（8765~8780，防 Winsock 端口枯竭）；一个 controller 独占当前浏览器任务锁。不同 AI 的信任、聊天记录与草稿隔离。
+- Windows 解压离线插件目录时必须放在纯英文路径（如 `C:\AgentLimb`），否则 Chrome 会拒绝加载脚本。
 - 侧栏聊天是「留言」语义：消息随 Agent 下一次工具结果送达（Agent 空闲时不会主动推送）。
 - `javascript_eval` 走 CDP，对 CSP 严格的页面仍可执行（debugger 权限）。
 - 首次连接依赖 SW 被唤醒：装好后 Chrome 运行时 SW 基本常驻；若遇休眠，最长约 1 分钟内自动连上（打开侧栏可立即触发）。
@@ -229,11 +228,7 @@ tests/                         Node 原生 test runner，含端到端协议测�
 | | |
 |---|---|
 | 独立官网 | https://agentlimb.com/ |
-| GitHub | https://github.com/hooosberg/AgentLimb |
-| 黄金搭档流程记忆规范（`SOP.md`） | https://github.com/hooosberg/SOP.md |
-| SOP.md 起步模板与实战笔记 | https://hooosberg.com/sop/?utm_source=agentlimb&utm_medium=readme |
-| 中文教程与 B 站实战课（¥549 三课合集，桌面端微信/支付宝下单省 iOS 渠道税） | https://hooosberg.com/apps/agentlimb/?utm_source=agentlimb&utm_medium=readme · https://hooosberg.com/courses/?utm_source=agentlimb&utm_medium=readme |
-| Tedcub 开源生态家族 | [Tedcub（macOS & Windows 开源桌面工作台）](https://github.com/hooosberg/tedcub)（[社区讨论](https://github.com/hooosberg/tedcub/discussions)） · [Tedcub Robot（真物理 MuJoCo 具身工作台）](https://github.com/hooosberg/tedcub-robot)（[产品页](https://hooosberg.com/apps/tedcub-robot/?utm_source=agentlimb&utm_medium=readme)） · [SOP.md](https://github.com/hooosberg/SOP.md) |
-| 生态配套工具 | [LeanTake 录屏](https://leantake.hooosberg.com/zh?utm_source=agentlimb&utm_medium=readme) · [NeedleVox 离线语音输入](https://needlevox.hooosberg.com/zh?utm_source=agentlimb&utm_medium=readme) · [Tedcub 官网](https://tedcub.hooosberg.com/zh?utm_source=agentlimb&utm_medium=readme) |
-
-如果 AgentLimb 帮你的工作流省下了时间，欢迎在 GitHub 点个 Star：https://github.com/hooosberg/AgentLimb
+| GitHub 与讨论区 | https://github.com/hooosberg/AgentLimb · [Discussions](https://github.com/hooosberg/AgentLimb/discussions) |
+| 配套流程规范（`SOP.md`） | https://github.com/hooosberg/SOP.md |
+| 开源兄弟项目 | [Tedcub（macOS & Windows 桌面工作台）](https://github.com/hooosberg/tedcub) · [Tedcub Robot（MuJoCo 具身工作台）](https://github.com/hooosberg/tedcub-robot) |
+| 配置文档 | https://hooosberg.com/apps/agentlimb/ |

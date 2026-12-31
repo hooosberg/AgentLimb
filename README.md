@@ -1,44 +1,41 @@
 # AgentLimb
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-green?style=flat-square)](./LICENSE)
-[![Chrome Web Store](https://img.shields.io/badge/Chrome%20Web%20Store-5.0%E2%98%85%20%C2%B7%20560%2B%20users-4285F4?style=flat-square&logo=googlechrome&logoColor=white)](https://chromewebstore.google.com/detail/agentlimb/hldldfepjhljhbcneojddjkkodkjglof)
-[![GitHub stars](https://img.shields.io/github/stars/hooosberg/AgentLimb?style=flat-square)](https://github.com/hooosberg/AgentLimb/stargazers)
+[![Chrome Web Store](https://img.shields.io/badge/Chrome%20Web%20Store-Install-4285F4?style=flat-square&logo=googlechrome&logoColor=white)](https://chromewebstore.google.com/detail/agentlimb/hldldfepjhljhbcneojddjkkodkjglof)
 [![Platforms](https://img.shields.io/badge/Platforms-Windows%20%7C%20macOS%20%7C%20Linux-555?style=flat-square)](#quick-start)
-[![hooosberg/AgentLimb MCP server](https://glama.ai/mcp/servers/hooosberg/AgentLimb/badges/score.svg)](https://glama.ai/mcp/servers/hooosberg/AgentLimb)
 
 **English** · [简体中文](./README.zh-CN.md)
 
-**[Install on Chrome Web Store (5.0★)](https://chromewebstore.google.com/detail/agentlimb/hldldfepjhljhbcneojddjkkodkjglof)** · **[Official Website](https://agentlimb.com/)** · **[Tedcub Desktop (Built-in)](https://github.com/hooosberg/tedcub)** · [Offline Releases](https://github.com/hooosberg/AgentLimb/releases/latest) · [Guide & Examples](https://hooosberg.com/en/apps/agentlimb/?utm_source=agentlimb&utm_medium=readme) · [Video Courses](https://hooosberg.com/en/courses/?utm_source=agentlimb&utm_medium=readme)
+**[Chrome Web Store](https://chromewebstore.google.com/detail/agentlimb/hldldfepjhljhbcneojddjkkodkjglof)** · [Website](https://agentlimb.com/) · [Offline Releases](https://github.com/hooosberg/AgentLimb/releases/latest) · [Discussions](https://github.com/hooosberg/AgentLimb/discussions) · [Tedcub (Built-in)](https://github.com/hooosberg/tedcub) · [Security](./SECURITY.md)
 
-Current version: **v0.9.8 / l31** · **MIT Open Source (Free for personal & commercial use)** (see [CHANGELOG.md](./CHANGELOG.md)).
+Current version: **v0.9.8 / l31** · **MIT License** (see [CHANGELOG.md](./CHANGELOG.md)).
 
-> **What's new in v0.9.8 / l31**: P0 local bridge security hardening with zero workflow friction — strict `Host` DNS-rebinding guard, `chrome-extension://`-only CORS (removing wildcard `*`), `0600` per-port Bearer token auth + `Origin`/`Sec-Fetch-Site`/`Content-Type` enforcement for `POST /api/tool` (`agentlimb_client.py` auto-loads & refreshes tokens on `401`), `grantedOnly` SSE broadcast isolation, and `upload_file` sensitive credential/browser/symlink path blocking (138/138 tests passing). Builds on the **v0.9.7** fast-path pipeline (**86.5% faster**, **23 → 3** turns).
+> **What's new in v0.9.8 / l31**: Local bridge security hardening — strict `Host` DNS-rebinding guard, `chrome-extension://`-only CORS, `0600` per-port Bearer token auth + `Origin`/`Sec-Fetch-Site`/`Content-Type` enforcement on `POST /api/tool`, `grantedOnly` SSE isolation, and `upload_file` sensitive path/symlink blocking.
 
-**AgentLimb is a cross-platform, MIT open-source Chrome extension + 100% local MCP bridge (`127.0.0.1`) that lets any MCP-capable AI agent control your real Chrome browser.** Built into **[Tedcub](https://github.com/hooosberg/tedcub)** (zero-config desktop multi-agent OS for macOS & Windows), and works out of the box with **Claude Code, OpenAI Codex, Cursor, Antigravity, Windsurf, Trae, Tencent WorkBuddy, Doubao MCP, Cline, Roo Code**, and any standard MCP client across **Windows, macOS, and Linux** (Chrome / Edge / Brave / Arc).
+**AgentLimb is a cross-platform, MIT open-source Chrome extension + local MCP bridge (`127.0.0.1`) that lets MCP-capable AI agents operate your logged-in Chrome browser.** It works with **Claude Code, OpenAI Codex, Cursor, Antigravity, Windsurf, Trae, Tencent WorkBuddy, Doubao MCP, Cline, Roo Code**, and standard MCP clients across **Windows, macOS, and Linux** (Chrome / Edge / Brave / Arc), and ships built into **[Tedcub](https://github.com/hooosberg/tedcub)**.
 
-### Why AgentLimb?
+### Key Features
 
-- **MIT Open Source & Hardened 100% Local (`v0.9.8`)**: Standard OSI MIT license (safe for personal and commercial use), zero cloud relay, zero telemetry, zero npm runtime dependencies, plus P0 loopback hardening (`Host` DNS-rebinding guard, `chrome-extension://`-only CORS, `0600` Bearer token auth on `POST /api/tool`, `grantedOnly` SSE isolation, and `upload_file` sensitive-path/symlink blocking).
-- **Long-Chain Fast-Path & Complex SPA Engine (`v0.9.7`)**: Cuts multi-modal SPA round trips from **23 → 3 turns (~86.5% faster)** via single-digest `browser_batch` (cross-modal `text`+`role` targeting, trailing screenshots), zero-turn inline `delta.dialogInteractive` modal refs, early main-frame DOM release against slow 3rd-party iframes, `read_page(mode:"diff")` (`-96%` snapshot bytes), 1:1 CSS-pixel Retina screenshots (`-70%` payload), `closed` Shadow DOM piercing, and Lexical/ProseMirror rich-text `form_input`.
-- **Official Chrome Web Store Extension (5.0★ · 560+ users)**: One-click install from the Chrome Web Store, or load the offline zip in Developer Mode.
-- **Real Logged-In Browser & Background Multi-Tab Control**: Keeps all your cookies, sessions, and extensions intact. Operates multiple background tabs concurrently inside an orange `AgentLimb` tab group via focus emulation, and **never steals your foreground focus**.
-- **Native Background File Upload (`upload_file`)**: Upload videos, images, and multi-file batches directly into `<input type="file">` without popping up OS file dialogs, built for real-world content publishing, form filling, and batch workflows.
-- **Multi-Profile Routing + Complete 17-Tool Native Set**: Control multiple Chrome profiles simultaneously via the `browser` parameter, with built-in network capture (`read_network_requests`), console logs (`read_console_messages`), JS eval (`javascript_eval`), accessibility tree (`read_page` / `find`), `wait`, and `browser_batch` (up to 20 actions in one call).
+- **100% Local Loopback (`v0.9.8`)**: Zero cloud relay, zero telemetry, zero npm runtime dependencies. Includes `Host` DNS-rebinding guard, extension-only CORS, `0600` Bearer token auth on `POST /api/tool`, SSE isolation, and `upload_file` path/symlink blocking.
+- **Batched SPA Pipeline (`v0.9.7`)**: Supports multi-step `browser_batch` (cross-modal `text`+`role` targeting and trailing screenshots), inline `delta.dialogInteractive` modal refs, main-frame DOM settle detection against slow iframes, `read_page(mode:"diff")`, 1:1 CSS-pixel screenshots, `closed` Shadow DOM piercing, and Lexical/ProseMirror `form_input`.
+- **Real Logged-In Browser & Background Tabs**: Reuses your existing cookies and sessions inside an orange `AgentLimb` tab group using focus emulation so it does not steal your foreground focus.
+- **Silent Background File Upload (`upload_file`)**: Injects files directly into `<input type="file">` without popping up an OS file picker.
+- **Multi-Profile Routing & 17 Tools**: Route across multiple Chrome profiles with the `browser` parameter, alongside network/console capture, `javascript_eval`, `read_page` / `find`, `wait`, and `browser_batch`.
 
 ### Comparison with Other Browser MCP Tools
 
 | Feature | **AgentLimb (v0.9.8)** | Playwright / Puppeteer MCP | Typical Single-Tab Extension MCP |
 |---|---|---|---|
-| **License** | **MIT (Free & Commercial OK)** | Apache-2.0 / MIT | Varies |
-| **Chrome Web Store** | **Yes (5.0★ · 560+ users)** | No (CLI / Headless) | Often unpacked only |
-| **Reuse Real Logins / Cookies** | **Yes (your daily Chrome)** | No (clean headless profile) | Yes |
-| **Multi-Tab Background Control** | **Yes (non-intrusive, no focus steal)** | Headless only | Usually foreground-bound |
-| **Multi-Chrome Profile Routing** | **Yes (native `browser` param)** | Manual launch args | Rarely supported |
-| **Silent Background File Upload** | **Yes (`upload_file`, no OS dialog)** | Yes (headless only) | Rarely supported |
-| **Long-Chain Batch & Token Diet** | **Single-digest `browser_batch` (`text`+`role`) + `mode:"diff"` (`-96%`) + 1:1 Retina (`-70%`)** | 1 tool call / step + full snapshot | 1 tool call / step |
-| **Closed Shadow DOM & Rich-Text Editors** | **Yes (`open`/`closed` Shadow DOM + Lexical/ProseMirror)** | Open Shadow / manual script | Partial |
-| **Network & Console Capture** | **Yes (200-entry ring buffer)** | Yes | Partial |
-| **Universal AI Compatibility** | **Any MCP client (IDE & Chat Agents)** | Any MCP client | Often tied to one IDE |
+| **License** | MIT | Apache-2.0 / MIT | Varies |
+| **Chrome Web Store** | Yes | No (CLI / Headless) | Often unpacked only |
+| **Reuse Real Logins / Cookies** | Yes | No (clean headless profile) | Yes |
+| **Multi-Tab Background Control** | Yes (focus emulation) | Headless only | Usually foreground-bound |
+| **Multi-Chrome Profile Routing** | Yes (`browser` param) | Manual launch args | Rarely supported |
+| **Silent File Upload** | Yes (`upload_file`) | Yes (headless only) | Rarely supported |
+| **Batching & Diff Snapshots** | `browser_batch` + `mode:"diff"` | 1 tool call / step | 1 tool call / step |
+| **Closed Shadow DOM & Rich Text** | Yes (Lexical/ProseMirror) | Open Shadow / manual script | Partial |
+| **Network & Console Capture** | Yes (200-entry ring buffer) | Yes | Partial |
+| **Client Compatibility** | Any MCP client | Any MCP client | Often tied to one IDE |
 
 **Copying the prompt is the whole first-time authorization.** Enabling and trusting MCP stays with the agent's own software. Inside the 30-minute window that Copy opens, the first AI to connect is trusted automatically, with no confirmation page and no pairing code. The side panel teaches you the copy step while unpaired, and becomes the chat window once connected.
 The panel is optional: the agent works either way, in its own background tab, without disturbing the page you are reading.
@@ -208,7 +205,9 @@ tests/                         Node's native test runner, including end-to-end p
 
 ## Known boundaries
 
+- **Not a CI test runner**: For automated headless regression suites or clean-room scraping in CI, use Playwright or Puppeteer instead. AgentLimb is specifically for driving your real, logged-in desktop Chrome profile.
 - Up to 16 candidate MCP hosts (as defined by `BRIDGE_PORTS`, 8765~8780 to prevent Winsock TIME_WAIT exhaustion) are probed; one controller holds the current browser task lock. Trust, chat history, and drafts are isolated per AI.
+- On Windows, unpacked extension folders must live on an ASCII path (e.g. `C:\AgentLimb`) because Chrome rejects non-ASCII script paths.
 - Side-panel chat is "leave a message" semantics: a message is delivered with the agent's next tool result (it is not pushed while the agent is idle).
 - `javascript_eval` goes through CDP, so it still works on pages with a strict CSP (debugger permission).
 - The first connection depends on the service worker being awake: once installed it stays resident while Chrome runs; after a sleep, expect up to about a minute to reconnect (opening the panel triggers it immediately).
@@ -220,23 +219,13 @@ tests/                         Node's native test runner, including end-to-end p
 
 > **Optional Companion ([SOP.md](https://github.com/hooosberg/SOP.md) · [Whitepaper](https://hooosberg.com/sop/))**: AgentLimb and `SOP.md` work independently. If you run recurring multi-step browser workflows across days, `SOP.md` stores plain-text workflow contracts, resumable `run.yaml` checkpoints, and a decaying `trails.log` so you do not have to re-explain platform limits in every session.
 
-## MCP Registry & Quality Score
-
-[![AgentLimb MCP server](https://glama.ai/mcp/servers/hooosberg/AgentLimb/badges/card.svg)](https://glama.ai/mcp/servers/hooosberg/AgentLimb)
-
-Browse AgentLimb's exposed MCP tool definitions, inspect its quality score, or test the server online with [MCP Inspector](https://glama.ai/mcp/inspector) on the [Glama MCP Server Listing](https://glama.ai/mcp/servers/hooosberg/AgentLimb).
-
 ## Links
 
 | | |
 |---|---|
 | Official Website | https://agentlimb.com/ |
-| GitHub | https://github.com/hooosberg/AgentLimb |
+| GitHub & Discussions | https://github.com/hooosberg/AgentLimb · [Discussions](https://github.com/hooosberg/AgentLimb/discussions) |
 | Glama MCP Registry | https://glama.ai/mcp/servers/hooosberg/AgentLimb |
 | Companion Workflow Spec (`SOP.md`) | https://github.com/hooosberg/SOP.md |
-| SOP.md Starter Templates & Field Notes | https://hooosberg.com/sop/?utm_source=agentlimb&utm_medium=readme |
-| Guides & Practical Courses | https://hooosberg.com/en/apps/agentlimb/?utm_source=agentlimb&utm_medium=readme · https://hooosberg.com/en/courses/?utm_source=agentlimb&utm_medium=readme |
-| Tedcub Open-Source Family | [Tedcub (macOS & Windows Desktop OS)](https://github.com/hooosberg/tedcub) ([Discussions](https://github.com/hooosberg/tedcub/discussions)) · [Tedcub Robot (MuJoCo Embodied Workbench)](https://github.com/hooosberg/tedcub-robot) ([Overview](https://hooosberg.com/en/apps/tedcub-robot/?utm_source=agentlimb&utm_medium=readme)) · [SOP.md](https://github.com/hooosberg/SOP.md) |
-| Native Mac & Desktop Companion Tools | [LeanTake (4.6 MB Screen Recorder)](https://leantake.hooosberg.com/?utm_source=agentlimb&utm_medium=readme) · [NeedleVox (Offline Voice Dictation)](https://needlevox.hooosberg.com/?utm_source=agentlimb&utm_medium=readme) · [Tedcub Site](https://tedcub.hooosberg.com/?utm_source=agentlimb&utm_medium=readme) |
-
-If AgentLimb saves you setup time, star the repository on GitHub: https://github.com/hooosberg/AgentLimb
+| Open-Source Siblings | [Tedcub (macOS & Windows Desktop App)](https://github.com/hooosberg/tedcub) · [Tedcub Robot (MuJoCo Workbench)](https://github.com/hooosberg/tedcub-robot) |
+| Setup Guides | https://hooosberg.com/en/apps/agentlimb/ |
